@@ -1,0 +1,566 @@
+<div class="max-w-[1530px] mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+  <!-- Header Section -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5">
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-800 dark:text-white">
+          {{ 'evidence.page_title' | translate }}
+        </h1>
+        <app-badge variant="primary" size="md" rounded="full">
+          {{ 'evidence.badge_sbt' | translate }}
+        </app-badge>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+        {{ 'evidence.page_subtitle' | translate }}
+      </p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="shrink-0">
+      <app-tab-group
+        [options]="tabOptions()"
+        [activeValue]="activeTab()"
+        (valueChange)="onTabChange($event)"
+        size="md"
+      />
+    </div>
+  </div>
+
+  <!-- TAB 1: CREATE EVIDENCE / MINT SBT -->
+  @if (activeTab() === 'create') {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+      <!-- Left Column: Form Controls (Public & Private Layers) -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- Public Layer Card -->
+        <div class="app-card p-5 sm:p-6 space-y-5 rounded-[15px]">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                <app-icon name="photo" class="w-4 h-4" />
+              </span>
+              <div>
+                <h2 class="text-base font-bold text-slate-800 dark:text-white">
+                  1. Dữ Liệu Công Khai (Public Layer)
+                </h2>
+                <p class="text-xs text-slate-400 dark:text-slate-500">
+                  Thông tin này sẽ được lưu trữ công khai trên IPFS và Metadata của NFT
+                </p>
+              </div>
+            </div>
+            <app-badge variant="info" size="sm" rounded="full">Công khai</app-badge>
+          </div>
+
+          <!-- Asset Name -->
+          <div class="form-field space-y-1.5">
+            <label class="form-label">{{ 'evidence.form.asset_name' | translate }}</label>
+            <app-custom-input
+              [placeholder]="'evidence.form.asset_name_placeholder' | translate"
+              [ngModel]="assetName()"
+              (ngModelChange)="assetName.set($event)"
+            />
+          </div>
+
+          <!-- Category -->
+          <div class="form-field space-y-1.5">
+            <label class="form-label">{{ 'evidence.form.category' | translate }}</label>
+            <app-custom-select
+              [options]="categoryOptions()"
+              valueKey="value"
+              labelKey="label"
+              [value]="category()"
+              (valueChange)="category.set($event)"
+            />
+          </div>
+
+          <!-- Public Description -->
+          <div class="form-field space-y-1.5">
+            <label class="form-label">{{ 'evidence.form.description' | translate }}</label>
+            <app-custom-input
+              type="textarea"
+              [rows]="3"
+              [placeholder]="'evidence.form.description_placeholder' | translate"
+              [ngModel]="description()"
+              (ngModelChange)="description.set($event)"
+            />
+          </div>
+
+          <!-- Photo Upload -->
+          <div class="form-field space-y-1.5">
+            <label class="form-label">{{ 'evidence.form.photo_title' | translate }}</label>
+            <app-file-upload
+              variant="dropzone"
+              accept="image/*"
+              [multiple]="false"
+              [maxSizeMB]="5"
+              [title]="'evidence.form.photo_hint' | translate"
+              icon="camera"
+              (filesChange)="onPhotoFilesChange($event)"
+            />
+          </div>
+        </div>
+
+        <!-- Private Layer Card (Commit-Reveal Sealed) -->
+        <div class="app-card p-5 sm:p-6 space-y-5 rounded-[15px] border-primary/20 dark:border-primary/30">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400">
+                <app-icon name="lock" class="w-4 h-4" />
+              </span>
+              <div>
+                <h2 class="text-base font-bold text-slate-800 dark:text-white">
+                  2. Dữ Liệu Niêm Phong (Commit-Reveal Layer)
+                </h2>
+                <p class="text-xs text-slate-400 dark:text-slate-500">
+                  {{ 'evidence.form.private_desc' | translate }}
+                </p>
+              </div>
+            </div>
+            <app-badge variant="secondary" size="sm" rounded="full">Ẩn mã hóa</app-badge>
+          </div>
+
+          <!-- GPS Coordinates Field -->
+          <div class="form-field space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="form-label">{{ 'evidence.form.gps_title' | translate }}</label>
+              <button
+                type="button"
+                (click)="fetchGpsLocation()"
+                [disabled]="isFetchingGps()"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline cursor-pointer select-none"
+              >
+                <app-icon name="sparkles" class="w-3.5 h-3.5" />
+                <span>{{ isFetchingGps() ? ('evidence.form.gps_fetching' | translate) : ('evidence.form.gps_get_btn' | translate) }}</span>
+              </button>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
+              @if (gps()) {
+                <div class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  <app-icon name="check-circle" class="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span>Vĩ độ (Lat): <strong>{{ gps()?.lat }}</strong> | Kinh độ (Lng): <strong>{{ gps()?.lng }}</strong> (Độ chuẩn xác: ±{{ gps()?.accuracy }}m)</span>
+                </div>
+              } @else {
+                <span class="text-xs text-slate-400 dark:text-slate-500">
+                  {{ 'evidence.form.gps_not_set' | translate }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <!-- Serial Number & Model -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="form-field space-y-1.5">
+              <label class="form-label">{{ 'evidence.form.serial_number' | translate }}</label>
+              <app-custom-input
+                [placeholder]="'evidence.form.serial_placeholder' | translate"
+                [ngModel]="deviceSerial()"
+                (ngModelChange)="deviceSerial.set($event)"
+              />
+            </div>
+            <div class="form-field space-y-1.5">
+              <label class="form-label">{{ 'evidence.form.device_model' | translate }}</label>
+              <app-custom-input
+                [placeholder]="'evidence.form.device_model_placeholder' | translate"
+                [ngModel]="deviceModel()"
+                (ngModelChange)="deviceModel.set($event)"
+              />
+            </div>
+          </div>
+
+          <!-- Private Notes -->
+          <div class="form-field space-y-1.5">
+            <label class="form-label">{{ 'evidence.form.private_notes' | translate }}</label>
+            <app-custom-input
+              type="textarea"
+              [rows]="2"
+              [placeholder]="'evidence.form.private_notes_placeholder' | translate"
+              [ngModel]="privateNotes()"
+              (ngModelChange)="privateNotes.set($event)"
+            />
+          </div>
+
+          <!-- Secret Salt Key -->
+          <div class="form-field space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="form-label">{{ 'evidence.form.salt_title' | translate }}</label>
+              <button
+                type="button"
+                (click)="refreshSalt()"
+                class="inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-primary transition-colors cursor-pointer select-none"
+              >
+                <app-icon name="refresh" class="w-3.5 h-3.5" />
+                <span>{{ 'evidence.form.salt_refresh' | translate }}</span>
+              </button>
+            </div>
+            <div class="font-mono text-xs p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-slate-600 dark:text-slate-300 break-all select-all">
+              {{ salt() }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Cryptographic Preview & Mint Trigger -->
+      <div class="lg:col-span-5 space-y-6 sticky top-24">
+        <!-- Live Cryptographic Sealing Preview -->
+        <div class="app-card p-5 sm:p-6 space-y-5 rounded-[15px] bg-gradient-to-b from-white to-slate-50/50 dark:from-slate-900 dark:to-slate-950">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Niêm Phong Mật Mã (Commit Preview)
+            </h3>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          </div>
+
+          <!-- Photo Thumbnail Preview -->
+          <div class="relative w-full h-44 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+            @if (imageUrl()) {
+              <img [src]="imageUrl()" alt="Evidence Preview" class="w-full h-full object-cover" />
+            } @else {
+              <div class="flex flex-col items-center gap-2 text-slate-400">
+                <app-icon name="photo" class="w-8 h-8 opacity-40" />
+                <span class="text-xs">Chưa có ảnh (sẽ dùng ảnh minh họa)</span>
+              </div>
+            }
+            <div class="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-black/70 backdrop-blur-xs text-[10px] font-mono text-white">
+              SOULBOUND NON-TRANSFERABLE
+            </div>
+          </div>
+
+          <!-- Realtime Keccak256 Hash Display -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-400">
+              <span>ON-CHAIN COMMITMENT HASH</span>
+              <span class="text-[10px] text-primary">keccak256</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-900 text-emerald-400 font-mono text-xs break-all border border-emerald-500/30 shadow-inner">
+              {{ liveCommitmentHash() }}
+            </div>
+            <p class="text-[11px] text-slate-400 dark:text-slate-500 italic">
+              * Bất kỳ sự thay đổi nào dù chỉ 1 ký tự trong GPS, số Serial hoặc Salt đều sẽ làm thay đổi hoàn toàn hash này.
+            </p>
+          </div>
+
+          <!-- Mint Button -->
+          <button
+            app-button
+            variant="primary"
+            size="lg"
+            class="w-full justify-center select-none"
+            [loading]="isMinting()"
+            (click)="onSubmitMint()"
+          >
+            <app-icon name="shield-check" class="w-5 h-5 mr-1.5" />
+            <span>{{ isMinting() ? ('evidence.form.minting' | translate) : ('evidence.form.mint_btn' | translate) }}</span>
+          </button>
+
+          <!-- Success Alert & Proof Download -->
+          @if (lastMintResult()) {
+            <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
+              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                <app-icon name="check-circle" class="w-5 h-5 shrink-0" />
+                <span>{{ 'evidence.form.success_title' | translate }}</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300">
+                {{ 'evidence.form.success_desc' | translate }}
+              </p>
+              <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                <button
+                  type="button"
+                  (click)="downloadProofAgain()"
+                  class="btn btn-secondary btn-sm flex-1 justify-center select-none"
+                >
+                  <app-icon name="download" class="w-4 h-4 mr-1.5" />
+                  <span>{{ 'evidence.form.download_proof_btn' | translate }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="onTabChange('verify')"
+                  class="btn btn-outline btn-sm flex-1 justify-center select-none"
+                >
+                  <app-icon name="shield" class="w-4 h-4 mr-1.5" />
+                  <span>Thử Đối Chứng Ngay</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: VERIFY & REVEAL (XÁC MINH & ĐỐI CHỨNG) -->
+  @if (activeTab() === 'verify') {
+    <div class="max-w-3xl mx-auto space-y-6">
+      <div class="app-card p-6 sm:p-8 space-y-6 rounded-[15px]">
+        <div class="space-y-1">
+          <h2 class="text-xl font-black text-slate-800 dark:text-white">
+            {{ 'evidence.verify.title' | translate }}
+          </h2>
+          <p class="text-sm text-slate-400 dark:text-slate-500">
+            {{ 'evidence.verify.subtitle' | translate }}
+          </p>
+        </div>
+
+        <!-- File Upload for Proof JSON -->
+        <div class="space-y-2">
+          <label class="form-label">{{ 'evidence.verify.key_file_title' | translate }}</label>
+          <div class="p-6 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-800 hover:border-primary/50 text-center space-y-3 cursor-pointer bg-slate-50/50 dark:bg-slate-900/40 relative">
+            <input
+              type="file"
+              accept=".json,application/json"
+              (change)="onProofFileSelected($event)"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div class="w-12 h-12 rounded-full bg-primary/10 text-primary mx-auto flex items-center justify-center">
+              <app-icon name="key" class="w-6 h-6" />
+            </div>
+            <div>
+              <p class="text-sm font-bold text-slate-700 dark:text-slate-200">
+                @if (verifyProofFile()) {
+                  <span>Đã nạp: <strong>Token #{{ verifyProofFile()?.tokenId }}</strong> ({{ verifyProofFile()?.publicMetadata?.assetName }})</span>
+                } @else {
+                  <span>{{ 'evidence.verify.key_file_desc' | translate }}</span>
+                }
+              </p>
+              <p class="text-xs text-slate-400 mt-0.5">Hỗ trợ tệp JSON chuẩn ERC-5192 Commit-Reveal</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Button -->
+        <button
+          app-button
+          variant="primary"
+          size="lg"
+          class="w-full justify-center select-none"
+          [disabled]="!verifyProofFile()"
+          [loading]="isVerifying()"
+          (click)="executeVerification()"
+        >
+          <app-icon name="shield-check" class="w-5 h-5 mr-1.5" />
+          <span>{{ isVerifying() ? ('evidence.verify.verifying' | translate) : ('evidence.verify.btn_verify' | translate) }}</span>
+        </button>
+
+        <!-- Verification Results -->
+        @if (verifyResult()) {
+          @if (verifyResult()?.isValid) {
+            <!-- Match 100% -->
+            <div class="p-5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-4 animate-scale-up">
+              <div class="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 font-black text-base">
+                <app-icon name="check-circle" class="w-6 h-6 shrink-0" />
+                <span>{{ 'evidence.verify.result_valid' | translate }}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                {{ 'evidence.verify.result_valid_desc' | translate }}
+              </p>
+
+              <!-- Decoded Sensitive Data Card -->
+              <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/20 space-y-3">
+                <h4 class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                  {{ 'evidence.verify.revealed_title' | translate }}
+                </h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <span class="text-slate-400 block">{{ 'evidence.verify.revealed_serial' | translate }}</span>
+                    <span class="font-bold text-slate-800 dark:text-slate-200">
+                      {{ verifyProofFile()?.sensitivePayload?.deviceSerial || 'N/A' }}
+                    </span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block">{{ 'evidence.verify.revealed_gps' | translate }}</span>
+                    <span class="font-bold text-slate-800 dark:text-slate-200">
+                      @if (verifyProofFile()?.sensitivePayload?.gps) {
+                        Lat: {{ verifyProofFile()?.sensitivePayload?.gps?.lat }}, Lng: {{ verifyProofFile()?.sensitivePayload?.gps?.lng }}
+                      } @else {
+                        Không kèm GPS
+                      }
+                    </span>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <span class="text-slate-400 block">{{ 'evidence.verify.revealed_notes' | translate }}</span>
+                    <span class="font-semibold text-slate-700 dark:text-slate-300">
+                      {{ verifyProofFile()?.sensitivePayload?.privateNotes }}
+                    </span>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <span class="text-slate-400 block">{{ 'evidence.verify.revealed_salt' | translate }}</span>
+                    <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400 break-all">
+                      {{ verifyProofFile()?.sensitivePayload?.salt }}
+                    </span>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <span class="text-slate-400 block">{{ 'evidence.verify.commitment_hash' | translate }}</span>
+                    <span class="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold break-all">
+                      {{ verifyResult()?.calculatedHash }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <!-- Mismatch Warning -->
+            <div class="p-5 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-3 animate-scale-up">
+              <div class="flex items-center gap-2.5 text-rose-600 dark:text-rose-400 font-black text-base">
+                <app-icon name="warning" class="w-6 h-6 shrink-0" />
+                <span>{{ 'evidence.verify.result_invalid' | translate }}</span>
+              </div>
+              <p class="text-xs text-rose-600 dark:text-rose-300">
+                {{ 'evidence.verify.result_invalid_desc' | translate }}
+              </p>
+              <div class="text-xs font-mono space-y-1 text-slate-500">
+                <div>Hash dự kiến: <span class="text-slate-700 dark:text-slate-300">{{ verifyResult()?.expectedHash }}</span></div>
+                <div>Hash tính được: <span class="text-rose-500">{{ verifyResult()?.calculatedHash }}</span></div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 3: EVIDENCE VAULT / HISTORY -->
+  @if (activeTab() === 'history') {
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-800 dark:text-white">
+          {{ 'evidence.history.title' | translate }} ({{ evidenceService.evidenceList().length }})
+        </h2>
+      </div>
+
+      @if (evidenceService.evidenceList().length === 0) {
+        <app-empty-state
+          icon="archive"
+          [title]="'evidence.history.empty_title' | translate"
+          [description]="'evidence.history.empty_desc' | translate"
+        />
+      } @else {
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          @for (item of evidenceService.evidenceList(); track item.id) {
+            <div class="app-card p-5 rounded-[15px] space-y-4 hover:shadow-md transition-shadow flex flex-col justify-between">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <app-badge variant="primary" size="sm" rounded="full">
+                    SBT #{{ item.tokenId }}
+                  </app-badge>
+                  <span class="text-[11px] text-slate-400 font-mono">
+                    {{ item.blockTimestamp * 1000 | date:'dd/MM/yyyy HH:mm' }}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <div class="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 shrink-0">
+                    <img [src]="item.publicMetadata.imageUrl" alt="Evidence" class="w-full h-full object-cover" />
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm text-slate-800 dark:text-white truncate">
+                      {{ item.publicMetadata.assetName }}
+                    </h3>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 line-clamp-1">
+                      {{ item.publicMetadata.description }}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 font-mono text-[11px] text-slate-500 break-all line-clamp-1">
+                  Commit: {{ item.commitmentHash }}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  (click)="openRecordDetails(item)"
+                  class="btn btn-outline btn-sm flex-1 justify-center select-none"
+                >
+                  <app-icon name="eye" class="w-4 h-4 mr-1" />
+                  <span>{{ 'evidence.history.view_btn' | translate }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="deleteRecord(item.id)"
+                  class="btn btn-ghost btn-sm text-rose-500 hover:bg-rose-500/10 p-2 select-none"
+                  title="Xóa bản ghi"
+                >
+                  <app-icon name="trash" class="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Record Details Modal -->
+  @if (selectedRecord()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none">
+      <div class="app-card max-w-xl w-full p-6 space-y-5 rounded-[15px] animate-scale-up">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <app-badge variant="primary" size="md">
+              SBT #{{ selectedRecord()?.tokenId }}
+            </app-badge>
+            <h3 class="font-extrabold text-base text-slate-800 dark:text-white truncate">
+              {{ selectedRecord()?.publicMetadata?.assetName }}
+            </h3>
+          </div>
+          <button
+            type="button"
+            (click)="closeRecordDetails()"
+            class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
+          >
+            <app-icon name="close" class="w-5 h-5" />
+          </button>
+        </div>
+
+        <div class="w-full h-48 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900">
+          <img [src]="selectedRecord()?.publicMetadata?.imageUrl" alt="Evidence" class="w-full h-full object-cover" />
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <span class="text-slate-400 block font-bold">Mô tả công khai:</span>
+            <span class="text-slate-700 dark:text-slate-300">{{ selectedRecord()?.publicMetadata?.description }}</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <span class="text-slate-400 block font-bold">Số Serial / Service Tag:</span>
+              <span class="text-slate-800 dark:text-slate-200 font-semibold">{{ selectedRecord()?.revealedData?.deviceSerial || 'N/A' }}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block font-bold">Tọa độ GPS:</span>
+              <span class="text-slate-800 dark:text-slate-200 font-semibold">
+                @if (selectedRecord()?.revealedData?.gps) {
+                  {{ selectedRecord()?.revealedData?.gps?.lat }}, {{ selectedRecord()?.revealedData?.gps?.lng }}
+                } @else {
+                  Không lưu GPS
+                }
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <span class="text-slate-400 block font-bold">Ghi chú nội bộ bí mật:</span>
+            <span class="text-slate-700 dark:text-slate-300">{{ selectedRecord()?.revealedData?.privateNotes || 'Không có ghi chú' }}</span>
+          </div>
+
+          <div>
+            <span class="text-slate-400 block font-bold">On-chain Commitment Hash:</span>
+            <span class="font-mono text-emerald-500 break-all">{{ selectedRecord()?.commitmentHash }}</span>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button
+            app-button
+            variant="cancel"
+            size="md"
+            class="w-full justify-center select-none"
+            (click)="closeRecordDetails()"
+          >
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,6 +1,7 @@
 import { Component, signal, inject, computed, effect, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
@@ -91,7 +92,8 @@ import { DEMO_TRANSACTIONS } from './mock-transactions.data';
     BreadcrumbComponent,
     DividerComponent,
     CopyToClipboardComponent,
-    TranslatePipe
+    TranslatePipe,
+    RouterModule
   ],
   templateUrl: './home.component.html'
 })

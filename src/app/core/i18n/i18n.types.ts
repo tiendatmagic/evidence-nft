@@ -10,6 +10,7 @@ export interface LanguageOption {
 export interface TranslationDictionary {
   nav: {
     home: string;
+    evidence: string;
     about: string;
     contact: string;
     tagline: string;
@@ -834,6 +835,77 @@ export interface TranslationDictionary {
     referral_code_label: string;
     select_placeholder: string;
     otp_code: string;
+  };
+  evidence: {
+    page_title: string;
+    page_subtitle: string;
+    tab_create: string;
+    tab_verify: string;
+    tab_history: string;
+    badge_sbt: string;
+    form: {
+      asset_name: string;
+      asset_name_placeholder: string;
+      category: string;
+      category_hardware: string;
+      category_handover: string;
+      category_damage: string;
+      category_incident: string;
+      description: string;
+      description_placeholder: string;
+      photo_title: string;
+      photo_hint: string;
+      private_title: string;
+      private_desc: string;
+      gps_title: string;
+      gps_get_btn: string;
+      gps_fetching: string;
+      gps_not_set: string;
+      serial_number: string;
+      serial_placeholder: string;
+      device_model: string;
+      device_model_placeholder: string;
+      private_notes: string;
+      private_notes_placeholder: string;
+      salt_title: string;
+      salt_refresh: string;
+      mint_btn: string;
+      minting: string;
+      success_title: string;
+      success_desc: string;
+      download_proof_btn: string;
+    };
+    verify: {
+      title: string;
+      subtitle: string;
+      token_id_label: string;
+      token_id_placeholder: string;
+      btn_search: string;
+      key_file_title: string;
+      key_file_desc: string;
+      btn_verify: string;
+      verifying: string;
+      result_valid: string;
+      result_valid_desc: string;
+      result_invalid: string;
+      result_invalid_desc: string;
+      revealed_title: string;
+      revealed_gps: string;
+      revealed_serial: string;
+      revealed_notes: string;
+      revealed_salt: string;
+      commitment_hash: string;
+    };
+    history: {
+      title: string;
+      empty_title: string;
+      empty_desc: string;
+      token_id: string;
+      issuer: string;
+      time: string;
+      view_btn: string;
+      delete_btn: string;
+    };
   };
   common: {
     search: string;
