@@ -6,7 +6,7 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     evidence: 'Bằng chứng SBT',
     about: 'Giới thiệu',
     contact: 'Liên hệ',
-    tagline: 'Mẫu Web3'
+    tagline: 'Bằng chứng số SBT'
   },
   sidebar: {
     menu_animation: 'Hiệu ứng lướt menu'

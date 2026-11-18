@@ -6,7 +6,7 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     evidence: 'Evidence SBT',
     about: 'About Us',
     contact: 'Contact',
-    tagline: 'Web3 Template'
+    tagline: 'Soulbound Evidence'
   },
   sidebar: {
     menu_animation: 'Menu Slide Animation'

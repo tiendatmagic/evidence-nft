@@ -82,10 +82,7 @@ export class SidebarComponent implements AfterViewInit, OnDestroy {
   private routerSub?: Subscription;
 
   public readonly navItems: readonly NavItem[] = [
-    { labelKey: 'nav.home', path: '/home', icon: 'home', exact: true },
-    { labelKey: 'nav.evidence', path: '/evidence', icon: 'shield-check' },
-    { labelKey: 'nav.about', path: '/about', icon: 'info' },
-    { labelKey: 'nav.contact', path: '/contact', icon: 'send' },
+    { labelKey: 'nav.evidence', path: '/evidence', icon: 'shield-check', exact: true }
   ];
 
   constructor() {
@@ -182,6 +179,14 @@ export class SidebarComponent implements AfterViewInit, OnDestroy {
         }
       });
     }
+  }
+
+  public toggleSidebar(event?: MouseEvent): void {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    this.stateService.toggleSidebarCollapse();
   }
 
   public getActiveIndex(): number {

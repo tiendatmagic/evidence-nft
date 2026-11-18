@@ -1,11 +1,16 @@
 <aside
-  class="fixed inset-y-0 left-0 z-50 h-full h-[100dvh] bg-white dark:bg-slate-950 border-r border-slate-200/50 dark:border-slate-900/50 hidden md:flex flex-col shadow-sm select-none transition-[width] duration-300 ease-in-out group/sidebar"
+  class="fixed inset-y-0 left-0 z-50 h-full h-[100dvh] bg-white dark:bg-slate-950 border-r border-slate-200/50 dark:border-slate-900/50 hidden md:flex flex-col shadow-sm select-none transition-[width] duration-300 ease-in-out group/sidebar overflow-visible"
   [class.w-72]="!stateService.isSidebarCollapsed()"
+  [class.min-w-72]="!stateService.isSidebarCollapsed()"
+  [class.max-w-72]="!stateService.isSidebarCollapsed()"
   [class.w-20]="stateService.isSidebarCollapsed()"
+  [class.min-w-20]="stateService.isSidebarCollapsed()"
+  [class.max-w-20]="stateService.isSidebarCollapsed()"
 >
   <button
-    (click)="stateService.toggleSidebarCollapse()"
-    class="absolute -right-[17px] top-8 sm:top-10 -translate-y-1/2 z-10 w-8.5 h-8.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-md flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-primary transition-[transform,scale,background-color,box-shadow] duration-200 active:scale-95 hover:scale-105"
+    type="button"
+    (click)="toggleSidebar($event)"
+    class="absolute -right-[17px] top-8 sm:top-10 -translate-y-1/2 z-[60] w-8.5 h-8.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-md flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-primary transition-[transform,scale,background-color,box-shadow] duration-200 active:scale-95 hover:scale-105"
     [attr.aria-label]="
       (stateService.isSidebarCollapsed() ? 'showcase.expand_sidebar' : 'showcase.collapse_sidebar')
         | translate
@@ -22,109 +27,126 @@
     />
   </button>
 
-  <a
-    routerLink="/"
-    class="h-16 sm:h-20 flex items-center border-b border-slate-200/50 dark:border-slate-900/50 cursor-pointer shrink-0"
-    [class.gap-3.5]="!stateService.isSidebarCollapsed()"
-    [class.pl-6]="!stateService.isSidebarCollapsed()"
-    [class.pr-8]="!stateService.isSidebarCollapsed()"
-    [class.justify-center]="stateService.isSidebarCollapsed()"
-    [class.px-3]="stateService.isSidebarCollapsed()"
-  >
-    <app-logo class="w-11 h-11 shrink-0" />
-    @if (!stateService.isSidebarCollapsed()) {
-      <div class="flex flex-col select-none overflow-hidden whitespace-nowrap">
-        <span
-          class="text-base font-black tracking-tight leading-none text-slate-800 dark:text-white mb-1.5"
+  <div class="flex flex-col h-full w-full overflow-x-hidden overflow-y-hidden">
+    <a
+      routerLink="/"
+      class="h-16 sm:h-20 flex items-center border-b border-slate-200/50 dark:border-slate-900/50 cursor-pointer shrink-0 transition-[padding,gap] duration-300 overflow-hidden"
+      [class.gap-3.5]="!stateService.isSidebarCollapsed()"
+      [class.pl-6]="!stateService.isSidebarCollapsed()"
+      [class.pr-8]="!stateService.isSidebarCollapsed()"
+      [class.justify-center]="stateService.isSidebarCollapsed()"
+      [class.px-3]="stateService.isSidebarCollapsed()"
+    >
+      <app-logo class="w-11 h-11 shrink-0" />
+      @if (!stateService.isSidebarCollapsed()) {
+        <div
+          class="flex flex-col select-none overflow-hidden whitespace-nowrap min-w-0 transition-opacity duration-200"
+          [class.hidden]="stateService.isSidebarCollapsed()"
         >
-          <span class="text-primary">Evidence</span>
-          <span class="text-secondary">NFT</span>
-        </span>
-        <span
-          class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none"
-        >
-          {{ 'nav.tagline' | translate }}
-        </span>
-      </div>
-    }
-  </a>
-
-  <nav
-    #desktopNavEl
-    class="relative flex-1 py-6 space-y-1.5 overflow-y-auto"
-    [class.px-4]="!stateService.isSidebarCollapsed()"
-    [class.px-2.5]="stateService.isSidebarCollapsed()"
-  >
-    @if (isSidebarAnimationEnabled() && indicatorStyle().ready) {
-      <div
-        class="sidebar-menu-pill absolute rounded-xl bg-primary/10 pointer-events-none z-0"
-        [class.transition-[top,height,left,width]]="indicatorStyle().animated"
-        [class.duration-300]="indicatorStyle().animated"
-        [class.ease-out]="indicatorStyle().animated"
-        [class.opacity-0]="!indicatorStyle().ready"
-        [class.opacity-100]="indicatorStyle().ready"
-        [style.top]="indicatorStyle().top"
-        [style.height]="indicatorStyle().height"
-        [style.left]="indicatorStyle().left"
-        [style.width]="indicatorStyle().width"
-      ></div>
-    }
-
-    @for (item of navItems; track item.path; let idx = $index) {
-      <a
-        #desktopNavItemEl
-        #rla="routerLinkActive"
-        [routerLink]="item.path"
-        [routerLinkActiveOptions]="{ exact: !!item.exact }"
-        routerLinkActive=""
-        (click)="onNavItemClick(idx)"
-        class="relative z-10 flex items-center rounded-xl font-semibold text-sm transition-[background-color] duration-200 cursor-pointer"
-        [class.text-slate-600]="!rla.isActive"
-        [class.dark:text-slate-400]="!rla.isActive"
-        [class.text-primary]="rla.isActive"
-        [class.font-extrabold]="rla.isActive"
-        [class.bg-primary/10]="rla.isActive && !isSidebarAnimationEnabled()"
-        [class.hover:bg-slate-100]="!rla.isActive && !isSidebarAnimationEnabled()"
-        [class.dark:hover:bg-slate-800/50]="!rla.isActive && !isSidebarAnimationEnabled()"
-        [class.gap-3.5]="!stateService.isSidebarCollapsed()"
-        [class.px-4]="!stateService.isSidebarCollapsed()"
-        [class.py-3]="!stateService.isSidebarCollapsed()"
-        [class.justify-center]="stateService.isSidebarCollapsed()"
-        [class.p-3]="stateService.isSidebarCollapsed()"
-        [attr.title]="stateService.isSidebarCollapsed() ? (item.labelKey | translate) : null"
-      >
-        <app-icon [name]="item.icon" class="w-5 h-5 shrink-0" />
-        @if (!stateService.isSidebarCollapsed()) {
-          <span class="whitespace-nowrap overflow-hidden">{{ item.labelKey | translate }}</span>
-        }
-      </a>
-    }
-  </nav>
-
-  <div
-    class="py-4 border-t border-slate-200/50 dark:border-slate-900/50 bg-slate-100/30 dark:bg-slate-900/10 space-y-4 shrink-0 mt-auto"
-    [class.px-5]="!stateService.isSidebarCollapsed()"
-    [class.px-2]="stateService.isSidebarCollapsed()"
-  >
-    @if (!stateService.isSidebarCollapsed()) {
-      @if (stateService.isWeb3Enabled) {
-        <app-tx-speed-selector />
+          <span
+            class="text-base font-black tracking-tight leading-none text-slate-800 dark:text-white mb-1.5"
+          >
+            <span class="text-primary">Evidence</span>
+            <span class="text-secondary">NFT</span>
+          </span>
+          <span
+            class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none"
+          >
+            {{ 'nav.tagline' | translate }}
+          </span>
+        </div>
       }
-      <app-theme-switcher />
-    } @else {
-      <div class="flex flex-col items-center gap-2">
-        <button
-          (click)="stateService.toggleTheme()"
-          [title]="'theme.label' | translate"
-          class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-[transform,scale,background-color,box-shadow] duration-200 cursor-pointer shadow-xs border border-slate-200/50 dark:border-slate-800/50"
+    </a>
+
+    <nav
+      #desktopNavEl
+      class="relative flex-1 py-6 space-y-1.5 overflow-y-auto overflow-x-hidden"
+      [class.px-4]="!stateService.isSidebarCollapsed()"
+      [class.px-2.5]="stateService.isSidebarCollapsed()"
+    >
+      @if (isSidebarAnimationEnabled() && indicatorStyle().ready) {
+        <div
+          class="sidebar-menu-pill absolute rounded-xl bg-primary/10 pointer-events-none z-0"
+          [class.transition-[top,height,left,width]]="indicatorStyle().animated"
+          [class.duration-300]="indicatorStyle().animated"
+          [class.ease-out]="indicatorStyle().animated"
+          [class.opacity-0]="!indicatorStyle().ready"
+          [class.opacity-100]="indicatorStyle().ready"
+          [style.top]="indicatorStyle().top"
+          [style.height]="indicatorStyle().height"
+          [style.left]="indicatorStyle().left"
+          [style.width]="indicatorStyle().width"
+        ></div>
+      }
+
+      @for (item of navItems; track item.path; let idx = $index) {
+        <a
+          #desktopNavItemEl
+          #rla="routerLinkActive"
+          [routerLink]="item.path"
+          [routerLinkActiveOptions]="{ exact: !!item.exact }"
+          routerLinkActive=""
+          (click)="onNavItemClick(idx)"
+          class="relative z-10 flex items-center rounded-xl font-semibold text-sm transition-[background-color,padding,gap] duration-200 cursor-pointer overflow-hidden"
+          [class.text-slate-600]="!rla.isActive"
+          [class.dark:text-slate-400]="!rla.isActive"
+          [class.text-primary]="rla.isActive"
+          [class.font-extrabold]="rla.isActive"
+          [class.bg-primary/10]="rla.isActive && !isSidebarAnimationEnabled()"
+          [class.hover:bg-slate-100]="!rla.isActive && !isSidebarAnimationEnabled()"
+          [class.dark:hover:bg-slate-800/50]="!rla.isActive && !isSidebarAnimationEnabled()"
+          [class.gap-3.5]="!stateService.isSidebarCollapsed()"
+          [class.px-4]="!stateService.isSidebarCollapsed()"
+          [class.py-3]="!stateService.isSidebarCollapsed()"
+          [class.justify-center]="stateService.isSidebarCollapsed()"
+          [class.p-3]="stateService.isSidebarCollapsed()"
+          [attr.title]="stateService.isSidebarCollapsed() ? (item.labelKey | translate) : null"
         >
-          <app-icon
-            [name]="stateService.isDarkMode() ? 'sun' : 'moon'"
-            class="w-4.5 h-4.5 text-primary"
-          />
-        </button>
-      </div>
-    }
+          <app-icon [name]="item.icon" class="w-5 h-5 shrink-0" />
+          @if (!stateService.isSidebarCollapsed()) {
+            <span
+              class="whitespace-nowrap overflow-hidden min-w-0 transition-opacity duration-200"
+              [class.hidden]="stateService.isSidebarCollapsed()"
+            >
+              {{ item.labelKey | translate }}
+            </span>
+          }
+        </a>
+      }
+    </nav>
+
+    <div
+      class="py-4 border-t border-slate-200/50 dark:border-slate-900/50 bg-slate-100/30 dark:bg-slate-900/10 shrink-0 mt-auto transition-[padding] duration-300 overflow-hidden"
+      [class.px-5]="!stateService.isSidebarCollapsed()"
+      [class.space-y-4]="!stateService.isSidebarCollapsed()"
+      [class.px-2]="stateService.isSidebarCollapsed()"
+    >
+      @if (!stateService.isSidebarCollapsed()) {
+        <div
+          class="space-y-4 w-full overflow-hidden transition-opacity duration-200"
+          [class.hidden]="stateService.isSidebarCollapsed()"
+        >
+          @if (stateService.isWeb3Enabled) {
+            <app-tx-speed-selector />
+          }
+          <app-theme-switcher />
+        </div>
+      } @else {
+        <div class="flex flex-col items-center justify-center gap-2 w-full">
+          <button
+            type="button"
+            (click)="stateService.toggleTheme()"
+            [title]="'theme.label' | translate"
+            class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-[transform,scale,background-color,box-shadow] duration-200 cursor-pointer shadow-xs border border-slate-200/50 dark:border-slate-800/50 active:scale-95"
+          >
+            <app-icon
+              [name]="stateService.isDarkMode() ? 'sun' : 'moon'"
+              class="w-4.5 h-4.5 text-primary"
+            />
+          </button>
+        </div>
+      }
+    </div>
   </div>
 </aside>
 

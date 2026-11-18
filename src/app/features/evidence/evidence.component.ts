@@ -58,20 +58,16 @@ export class EvidenceComponent {
   public readonly activeTab = signal<'create' | 'verify' | 'history'>('create');
 
   // Form Fields - Public Layer
-  public readonly assetName = signal<string>('MacBook Pro 16 M1 Max');
+  public readonly assetName = signal<string>('');
   public readonly category = signal<string>('hardware_damage');
-  public readonly description = signal<string>(
-    'Phát hiện vết nứt góc dưới viền màn hình lúc nhận máy từ bộ phận IT công ty.'
-  );
+  public readonly description = signal<string>('');
   public readonly imageUrl = signal<string>('');
   public readonly imageFileName = signal<string>('');
 
   // Form Fields - Private Layer (Sealed via Commit-Reveal)
-  public readonly deviceSerial = signal<string>('C02G9988MD6R');
-  public readonly deviceModel = signal<string>('Apple MacBookPro18,2 (32GB / 512GB)');
-  public readonly privateNotes = signal<string>(
-    'Máy được giao tại văn phòng Tầng 4, tòa nhà Landmark 81. Có anh Nam IT chứng kiến trước khi bàn giao.'
-  );
+  public readonly deviceSerial = signal<string>('');
+  public readonly deviceModel = signal<string>('');
+  public readonly privateNotes = signal<string>('');
   public readonly salt = signal<string>(this.evidenceService.generateRandomSalt());
   public readonly gps = signal<{ lat: number; lng: number; accuracy?: number } | null>(null);
 
