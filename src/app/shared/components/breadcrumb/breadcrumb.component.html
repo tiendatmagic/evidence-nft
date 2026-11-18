@@ -1,0 +1,42 @@
+<nav class="flex items-center flex-nowrap whitespace-nowrap text-sm font-bold text-slate-500 dark:text-slate-400 select-none overflow-x-auto py-1 no-scrollbar">
+  @if (showHome) {
+    <a
+      routerLink="/"
+      class="inline-flex items-center gap-1.5 hover:text-primary shrink-0"
+    >
+      <app-icon name="home" class="w-4 h-4"></app-icon>
+      <span>{{ 'nav.home' | translate }}</span>
+    </a>
+  }
+
+  @for (item of items; track $index; let isLast = $last) {
+    <span class="mx-2 text-slate-300 dark:text-slate-700 shrink-0">
+      <app-icon [name]="separatorIcon" class="w-3.5 h-3.5"></app-icon>
+    </span>
+
+    @if (!isLast && item.url) {
+      <a
+        [routerLink]="item.url"
+        class="inline-flex items-center gap-1.5 hover:text-primary shrink-0"
+      >
+        @if (item.icon) {
+          <app-icon [name]="item.icon" class="w-4 h-4"></app-icon>
+        }
+        <span>{{ item.label }}</span>
+      </a>
+    } @else {
+      <span
+        class="inline-flex items-center gap-1.5 shrink-0"
+        [ngClass]="{
+          'text-primary font-extrabold': isLast,
+          'text-slate-600 dark:text-slate-300': !isLast
+        }"
+      >
+        @if (item.icon) {
+          <app-icon [name]="item.icon" class="w-4 h-4"></app-icon>
+        }
+        <span>{{ item.label }}</span>
+      </span>
+    }
+  }
+</nav>

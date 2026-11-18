@@ -1,0 +1,361 @@
+<div class="w-full space-y-3">
+  <input
+    #fileInput
+    type="file"
+    class="hidden"
+    [attr.accept]="accept"
+    [attr.multiple]="multiple ? true : null"
+    [disabled]="disabled"
+    (change)="onFileSelected($event)"
+  />
+
+  @if (effectiveVariant() === 'horizontal') {
+    <div
+      class="relative group cursor-pointer transition-[transform,scale,background-color,box-shadow] duration-200 select-none rounded-[15px] p-4 border border-dashed"
+      [ngClass]="{
+        'border-slate-200/60 dark:border-slate-800/60 bg-slate-100 dark:bg-slate-950/40 hover:border-[var(--color-primary)] hover:bg-slate-100/90 dark:hover:bg-slate-950/60 shadow-sm':
+          !isDragging() && !disabled,
+        'border-[var(--color-primary)] bg-[var(--color-primary)]/10 dark:bg-[var(--color-primary)]/20 scale-[1.01] shadow-md shadow-[var(--color-primary)]/10':
+          isDragging() && !disabled,
+        'opacity-60 cursor-not-allowed border-slate-200/40 dark:border-slate-800/40 bg-slate-100/30 dark:bg-slate-950/20':
+          disabled,
+      }"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="triggerFileInput()"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <div
+            class="w-10 h-10 sm:w-12 sm:h-12 rounded-[12px] flex items-center justify-center shrink-0 transition-transform group-hover:scale-105"
+            [ngClass]="{
+              'bg-[var(--color-primary)]/10 text-[var(--color-primary)] dark:bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/20':
+                !isDragging(),
+              'bg-[var(--color-primary)] text-white ring-4 ring-[var(--color-primary)]/20':
+                isDragging(),
+            }"
+          >
+            <app-icon [name]="icon" class="w-5 h-5 sm:w-6 sm:h-6"></app-icon>
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <h4
+              class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate group-hover:text-[var(--color-primary)]"
+            >
+              {{ displayTitle() }}
+            </h4>
+            <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+              {{ displaySubtitle() }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          app-button
+          variant="secondary"
+          size="sm"
+          [disabled]="disabled"
+          class="self-start sm:self-auto shrink-0"
+        >
+          <span>{{ displayButtonText() }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="flex flex-wrap items-center justify-between gap-1.5 px-1 text-[11px] text-slate-400 dark:text-slate-500"
+    >
+      <span
+        >{{ 'file_upload_ui.max_size' | translate }} <strong>{{ maxSizeMB }} MB</strong></span
+      >
+      @if (accept !== '*') {
+        <span
+          class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-300 break-all max-w-full"
+        >
+          {{ accept }}
+        </span>
+      }
+    </div>
+  }
+
+  @if (effectiveVariant() === 'dropzone') {
+    <div
+      class="relative group cursor-pointer transition-[transform,scale,background-color,box-shadow] duration-200 select-none rounded-[15px] p-6 text-center border border-dashed"
+      [ngClass]="{
+        'border-slate-200/60 dark:border-slate-800/60 bg-slate-100 dark:bg-slate-950/40 hover:border-[var(--color-primary)] hover:bg-slate-100/90 dark:hover:bg-slate-950/60':
+          !isDragging() && !disabled,
+        'border-[var(--color-primary)] bg-[var(--color-primary)]/10 dark:bg-[var(--color-primary)]/20 scale-[1.01] shadow-md':
+          isDragging() && !disabled,
+        'opacity-60 cursor-not-allowed border-slate-200/40 dark:border-slate-800/40 bg-slate-100/30 dark:bg-slate-950/20': disabled,
+      }"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+      (click)="triggerFileInput()"
+    >
+      <div
+        class="w-12 h-12 mx-auto mb-3 rounded-full bg-[var(--color-primary)]/10 text-[var(--color-primary)] flex items-center justify-center group-hover:scale-110 transition-transform"
+      >
+        <app-icon [name]="icon" class="w-6 h-6"></app-icon>
+      </div>
+
+      <h4 class="text-sm font-bold text-slate-800 dark:text-slate-200">
+        {{ displayTitle() }}
+      </h4>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+        {{ displaySubtitle() }}
+      </p>
+    </div>
+  }
+
+  @if (effectiveVariant() === 'avatar') {
+    <div
+      class="relative group cursor-pointer transition-[background-color,box-shadow] duration-200 select-none rounded-[15px] p-4 flex flex-col items-center justify-center text-center border border-dashed border-slate-200/60 dark:border-slate-800/60 bg-slate-100 dark:bg-slate-950/40 hover:border-[var(--color-primary)]"
+      (click)="triggerFileInput()"
+    >
+      @if (files().length > 0 && files()[0].previewUrl) {
+        <div
+          class="relative group/avatar w-20 h-20 rounded-full overflow-hidden border-2 border-[var(--color-primary)] shadow-md"
+        >
+          <img
+            [src]="files()[0].previewUrl"
+            [alt]="files()[0].name"
+            class="w-full h-full object-cover"
+          />
+          <div
+            class="absolute inset-0 bg-slate-900/60 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-xs gap-0.5"
+          >
+            <app-icon name="edit" class="w-4 h-4"></app-icon>
+            <span>{{ 'showcase.edit' | translate }}</span>
+          </div>
+        </div>
+      } @else {
+        <div
+          class="w-16 h-16 rounded-full bg-slate-200/80 dark:bg-slate-800/80 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-2 group-hover:scale-105 group-hover:text-[var(--color-primary)] transition-[transform,scale,background-color] duration-200"
+        >
+          <app-icon name="camera" class="w-7 h-7"></app-icon>
+        </div>
+        <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">{{ displayTitle() }}</p>
+        <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{{ displaySubtitle() }}</p>
+      }
+    </div>
+  }
+
+  @if (globalError()) {
+    <app-alert type="error" [dismissible]="false">
+      {{ globalError() }}
+    </app-alert>
+  }
+
+  @if (showFileList && files().length > 0) {
+    <div class="space-y-2 pt-1">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {{ 'file_upload_ui.selected_files' | translate: { count: files().length } }}
+          </span>
+          <span
+            class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono"
+          >
+            {{ formatFileSize(totalSizeBytes()) }}
+          </span>
+        </div>
+
+        @if (files().length > 1) {
+          <button
+            type="button"
+            class="text-xs text-red-500 hover:text-red-600 dark:hover:text-red-400 font-medium flex items-center gap-1 cursor-pointer"
+            (click)="clearAll($event)"
+            [disabled]="disabled"
+          >
+            <app-icon name="trash" class="w-3.5 h-3.5"></app-icon>
+            {{ 'file_upload_ui.clear_all' | translate }}
+          </button>
+        }
+      </div>
+
+      <div class="space-y-2">
+        @for (file of files(); track file.id) {
+          <div
+            class="relative flex items-center gap-3 p-2.5 rounded-[12px] border border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-sm hover:shadow transition-[background-color,box-shadow] duration-200 group/item"
+            [ngClass]="{
+              'border-red-500/40 bg-red-50/20 dark:bg-red-950/10': file.status === 'error',
+              'border-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/10':
+                file.status === 'completed',
+            }"
+          >
+            <div
+              class="relative w-10 h-10 rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 border border-slate-200/60 dark:border-slate-700/60"
+            >
+              @if (file.previewUrl) {
+                <img
+                  [src]="file.previewUrl"
+                  [alt]="file.name"
+                  class="w-full h-full object-cover cursor-pointer hover:scale-110 transition-transform"
+                  (click)="openPreview(file, $event)"
+                />
+              } @else {
+                <app-icon
+                  [name]="getFileIcon(file.type, file.name)"
+                  class="w-5 h-5 text-slate-500 dark:text-slate-400 group-hover/item:text-[var(--color-primary)]"
+                ></app-icon>
+              }
+            </div>
+
+            <div class="flex-1 min-w-0 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <p
+                  class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate"
+                  [appTooltip]="file.name"
+                >
+                  {{ file.name }}
+                </p>
+
+                <div class="shrink-0">
+                  @switch (file.status) {
+                    @case ('pending') {
+                      <app-badge variant="neutral" size="sm">
+                        {{ 'file_upload_ui.waiting' | translate }}
+                      </app-badge>
+                    }
+                    @case ('uploading') {
+                      <app-badge variant="info" size="sm" class="gap-1">
+                        <app-icon name="spinner" class="w-3 h-3 animate-spin"></app-icon>
+                        {{ file.progress }}%
+                      </app-badge>
+                    }
+                    @case ('completed') {
+                      <app-badge variant="success" size="sm" class="gap-1">
+                        <app-icon name="check-circle" class="w-3 h-3"></app-icon>
+                        {{ 'file_upload_ui.completed' | translate }}
+                      </app-badge>
+                    }
+                    @case ('error') {
+                      <app-badge variant="danger" size="sm" class="gap-1">
+                        <app-icon name="warning" class="w-3 h-3"></app-icon>
+                        {{ 'file_upload_ui.error' | translate }}
+                      </app-badge>
+                    }
+                  }
+                </div>
+              </div>
+
+              <div
+                class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400"
+              >
+                <span>{{ formatFileSize(file.size) }}</span>
+
+                @if (file.errorMessage) {
+                  <span
+                    class="text-red-500 dark:text-red-400 truncate max-w-[200px]"
+                    [appTooltip]="file.errorMessage"
+                  >
+                    {{ file.errorMessage }}
+                  </span>
+                }
+              </div>
+
+              @if (file.status === 'uploading') {
+                <app-progress [value]="file.progress" size="xs" variant="primary" class="mt-1" />
+              }
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              @if (file.previewUrl) {
+                <button
+                  type="button"
+                  class="w-8 h-8 flex items-center justify-center rounded-[8px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-[background-color] duration-150 shrink-0 cursor-pointer"
+                  [appTooltip]="'file_upload_ui.preview' | translate"
+                  (click)="openPreview(file, $event)"
+                >
+                  <app-icon name="eye" class="w-4 h-4"></app-icon>
+                </button>
+              }
+
+              @if (file.status === 'error') {
+                <button
+                  type="button"
+                  class="w-8 h-8 flex items-center justify-center rounded-[8px] text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-[background-color] duration-150 shrink-0 cursor-pointer"
+                  [appTooltip]="'file_upload_ui.retry' | translate"
+                  (click)="retryUpload(file)"
+                  [disabled]="disabled"
+                >
+                  <app-icon name="sync" class="w-4 h-4"></app-icon>
+                </button>
+              }
+
+              <button
+                type="button"
+                class="btn-close-sm hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40"
+                [appTooltip]="'file_upload_ui.remove' | translate"
+                (click)="removeFile(file, $event)"
+                [disabled]="disabled"
+              >
+                <app-icon name="close" class="w-4 h-4 flex items-center justify-center"></app-icon>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+@if (previewModalFile(); as file) {
+  <div class="fixed inset-0 z-[70] flex items-center justify-center p-4">
+    <div (click)="closePreview()" class="fixed inset-0 bg-black/40 animate-modal-backdrop-in"></div>
+
+    <div
+      class="relative max-w-3xl w-full glass-dialog animate-modal-in border border-slate-200/50 dark:border-slate-800/50 rounded-[15px] p-4 overflow-hidden"
+      (click)="$event.stopPropagation()"
+    >
+      <div
+        class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-slate-800"
+      >
+        <div class="flex items-center gap-2 min-w-0">
+          <app-icon
+            name="file-image"
+            class="w-5 h-5 text-[var(--color-primary)] shrink-0"
+          ></app-icon>
+          <span class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
+            {{ file.name }}
+          </span>
+          <span class="text-xs text-slate-400">({{ formatFileSize(file.size) }})</span>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="closePreview()"
+        >
+          <app-icon name="close" class="w-5 h-5 flex items-center justify-center"></app-icon>
+        </button>
+      </div>
+
+      <div
+        class="relative flex items-center justify-center max-h-[70vh] bg-slate-950/5 dark:bg-slate-950/50 rounded-xl overflow-hidden p-2"
+      >
+        <img
+          [src]="file.previewUrl"
+          [alt]="file.name"
+          class="max-h-[65vh] max-w-full object-contain rounded-lg shadow"
+        />
+      </div>
+
+      <div
+        class="flex items-center justify-between pt-3 mt-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500"
+      >
+        <span>{{ 'file_upload_ui.file_format' | translate: { format: file.type } }}</span>
+        <button
+          app-button
+          variant="cancel"
+          size="sm"
+          (click)="closePreview()"
+        >
+          {{ 'file_upload_ui.close_modal' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

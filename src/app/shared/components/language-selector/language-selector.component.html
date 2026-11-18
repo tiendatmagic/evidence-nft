@@ -1,0 +1,107 @@
+<div
+  class="relative text-left select-none"
+  [ngClass]="{
+    'w-full block': variant === 'full',
+    'inline-block': variant === 'compact'
+  }"
+>
+  @if (variant === 'compact') {
+    <button
+      #triggerBtn
+      type="button"
+      (click)="toggleDropdown($event)"
+      class="h-9 min-[360px]:h-10 px-2 min-[360px]:px-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 hover:bg-slate-200/80 dark:hover:bg-slate-800/80 border border-slate-200/50 dark:border-slate-800/50 text-slate-700 dark:text-slate-200 text-xs font-bold transition-[transform,scale,background-color,box-shadow] duration-200 flex items-center gap-1 min-[360px]:gap-2 cursor-pointer shadow-xs active:scale-95 shrink-0 select-none"
+      [attr.aria-expanded]="isOpen()"
+      [title]="'language.select_language' | translate"
+    >
+      <app-icon
+        [name]="translationService.getCurrentLanguageOption().flagIcon"
+        viewBox="0 0 640 480"
+        class="w-4.5 h-3 sm:w-5 sm:h-3.5 rounded-xs overflow-hidden shrink-0 shadow-xs border border-slate-200/50 dark:border-slate-700/50 select-none"
+      />
+      <span class="font-extrabold uppercase text-[10px] sm:text-[11px] tracking-wider select-none">
+        {{ translationService.currentLang() }}
+      </span>
+      <span class="!hidden sm:!inline-flex items-center shrink-0">
+        <app-icon
+          name="chevron-down"
+          class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 transition-transform duration-200 shrink-0 origin-center"
+          [class.rotate-180]="isOpen()"
+          strokeWidth="2.5"
+        />
+      </span>
+    </button>
+  } @else {
+    <button
+      #triggerBtn
+      type="button"
+      (click)="toggleDropdown($event)"
+      class="w-full px-4 py-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 hover:bg-slate-200/80 dark:hover:bg-slate-800/80 border border-slate-200/60 dark:border-slate-800/60 text-slate-800 dark:text-slate-200 text-sm font-semibold transition-[transform,scale,background-color,box-shadow] duration-200 flex items-center justify-between cursor-pointer active:scale-[0.99] select-none shadow-xs"
+      [attr.aria-expanded]="isOpen()"
+    >
+      <div class="flex items-center gap-3 truncate min-w-0">
+        <app-icon
+          [name]="translationService.getCurrentLanguageOption().flagIcon"
+          viewBox="0 0 640 480"
+          class="w-6 h-4 rounded-xs overflow-hidden shrink-0 shadow-xs border border-slate-200/50 dark:border-slate-700/50 select-none"
+        />
+        <span class="font-bold text-slate-800 dark:text-slate-100 select-none truncate">
+          {{ translationService.getCurrentLanguageOption().nativeName }}
+        </span>
+      </div>
+      <app-icon
+        name="chevron-down"
+        class="w-4 h-4 text-slate-400 dark:text-slate-500 transition-transform duration-200 shrink-0 ml-2 origin-center"
+        [class.rotate-180]="isOpen()"
+        strokeWidth="2.5"
+      />
+    </button>
+  }
+
+  @if (isOpen()) {
+    <div
+      [ngStyle]="dropdownStyle"
+      class="dropdown-menu-popover glass-popover border border-slate-200/80 dark:border-slate-800/80 rounded-[15px] p-2 min-w-[220px] text-slate-800 dark:text-slate-100 focus:outline-none select-none"
+    >
+      <div
+        class="form-label px-3 py-2 whitespace-nowrap"
+      >
+        {{ 'language.select_language' | translate }}
+      </div>
+
+      <div class="space-y-0.5 select-none">
+        @for (opt of translationService.availableLanguages; track opt.code) {
+          <button
+            type="button"
+            (click)="selectLanguage(opt.code, $event)"
+            class="w-full flex items-center justify-between px-3 py-2.5 text-sm font-semibold rounded-[11px] transition-[background-color] duration-150 text-left cursor-pointer select-none"
+            [ngClass]="{
+              'bg-primary/10 dark:bg-primary/20 text-primary font-bold':
+                translationService.currentLang() === opt.code,
+              'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80':
+                translationService.currentLang() !== opt.code,
+            }"
+          >
+            <div class="flex items-center gap-3 truncate min-w-0">
+              <app-icon
+                [name]="opt.flagIcon"
+                viewBox="0 0 640 480"
+                class="w-5 h-3.5 rounded-xs overflow-hidden shrink-0 shadow-xs border border-slate-200/50 dark:border-slate-700/50 select-none"
+              />
+              <span class="truncate select-none font-semibold">
+                {{ opt.nativeName }}
+              </span>
+            </div>
+
+            @if (translationService.currentLang() === opt.code) {
+              <app-icon
+                name="check"
+                class="w-4 h-4 text-primary shrink-0 stroke-[3]"
+              />
+            }
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

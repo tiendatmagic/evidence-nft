@@ -1,0 +1,254 @@
+<div class="relative w-full select-none">
+  <div
+    #triggerDiv
+    (click)="toggleOpen()"
+    class="form-input flex items-center justify-between !py-0 cursor-pointer select-none"
+    [class.opacity-50]="disabled"
+    [class.pointer-events-none]="disabled"
+    [class.!border-primary]="isOpen()"
+    [class.ring-1]="isOpen()"
+    [class.ring-primary/20]="isOpen()"
+  >
+    <span
+      [class.text-slate-400]="!value().startDate"
+      class="truncate text-sm font-semibold text-slate-700 dark:text-slate-200 select-none"
+    >
+      {{ value().startDate ? displayValue() : placeholder || lang.translate('date.select_range') }}
+    </span>
+
+    <div class="flex items-center gap-2 shrink-0 ml-2 select-none">
+      @if (value().startDate && !disabled && clearable) {
+        <button
+          type="button"
+          (click)="clear($event)"
+          class="w-5 h-5 flex items-center justify-center shrink-0 hover:bg-slate-200/90 dark:hover:bg-slate-800/90 rounded text-slate-400 hover:text-slate-800 dark:hover:text-white active:scale-95 transition-[transform,scale,background-color] duration-150 cursor-pointer select-none"
+          [title]="'common.clear_date_range' | translate"
+        >
+          <app-icon name="close" class="w-3.5 h-3.5 shrink-0" />
+        </button>
+      }
+
+      <app-icon name="calendar" class="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
+    </div>
+  </div>
+
+  @if (isOpen()) {
+    <div
+      [ngStyle]="popoverStyle"
+      class="date-time-range-popover dropdown-menu-popover glass-popover border border-slate-200/80 dark:border-slate-800/80 rounded-[15px] p-4 flex flex-col gap-4 select-none"
+      (click)="$event.stopPropagation()"
+    >
+      @if (showPresets) {
+        <div
+          class="grid grid-cols-3 gap-2 pb-3.5 border-b border-slate-100 dark:border-slate-800/60 select-none"
+        >
+          @for (p of presets; track p.id) {
+            <button
+              type="button"
+              (click)="selectPreset(p.id, $event)"
+              class="text-xs font-semibold px-2 py-1.5 rounded-[12px] transition-[transform,scale,background-color,box-shadow] duration-150 cursor-pointer border text-center flex items-center justify-center whitespace-nowrap select-none"
+              [class.bg-[var(--color-primary)]]="activePresetId() === p.id"
+              [class.border-transparent]="activePresetId() === p.id"
+              [class.text-white]="activePresetId() === p.id"
+              [class.shadow-sm]="activePresetId() === p.id"
+              [class.shadow-[var(--color-primary)]/20]="activePresetId() === p.id"
+              [class.font-bold]="activePresetId() === p.id"
+              [class.bg-slate-100]="activePresetId() !== p.id"
+              [class.dark:bg-slate-800/60]="activePresetId() !== p.id"
+              [class.border-slate-200/60]="activePresetId() !== p.id"
+              [class.dark:border-slate-700/60]="activePresetId() !== p.id"
+              [class.text-slate-600]="activePresetId() !== p.id"
+              [class.dark:text-slate-300]="activePresetId() !== p.id"
+              [class.hover:text-[var(--color-primary)]]="activePresetId() !== p.id"
+              [class.hover:bg-slate-100]="activePresetId() !== p.id"
+              [class.dark:hover:bg-slate-700/80]="activePresetId() !== p.id"
+            >
+              {{ p.label }}
+            </button>
+          }
+        </div>
+      }
+
+      <div class="flex flex-col select-none">
+        <div class="flex items-center justify-between mb-4 select-none">
+          <button
+            type="button"
+            (click)="prevMonth($event)"
+            class="w-7 h-7 flex items-center justify-center shrink-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 hover:text-[var(--color-primary)] active:scale-90 transition-[transform,scale,background-color] duration-150 cursor-pointer select-none"
+          >
+            <app-icon name="chevron-left" class="w-4 h-4 shrink-0" />
+          </button>
+          <span class="text-sm font-extrabold text-slate-800 dark:text-slate-200 tracking-wide select-none">
+            {{ currentMonthName() }}, {{ currentYear() }}
+          </span>
+          <button
+            type="button"
+            (click)="nextMonth($event)"
+            class="w-7 h-7 flex items-center justify-center shrink-0 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-500 hover:text-[var(--color-primary)] active:scale-90 transition-[transform,scale,background-color] duration-150 cursor-pointer select-none"
+          >
+            <app-icon name="chevron-right" class="w-4 h-4 shrink-0" />
+          </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-0.5 text-center mb-2 select-none">
+          @for (day of weekdays; track day) {
+            <span class="text-xs font-bold text-[var(--color-primary)]/70 py-1 select-none">
+              {{ day }}
+            </span>
+          }
+        </div>
+
+        <div class="grid grid-cols-7 gap-0.5 select-none">
+          @for (day of calendarDays(); track day.getTime()) {
+            <div class="relative w-full aspect-square flex items-center justify-center select-none">
+              @if (getHighlightClass(day) !== 'hidden') {
+                <div
+                  class="absolute inset-y-1 bg-[var(--color-primary)]/10 z-0 select-none"
+                  [ngClass]="getHighlightClass(day)"
+                ></div>
+              }
+
+              <button
+                type="button"
+                (click)="selectDate(day, $event)"
+                (mouseenter)="onDateHover(day)"
+                [disabled]="isDateDisabled(day)"
+                class="relative z-10 w-full h-full flex items-center justify-center text-sm font-bold rounded-full transition-[transform,scale,background-color,box-shadow] duration-150 select-none"
+                [class.text-slate-300]="
+                  !isCurrentMonth(day) && !isStart(day) && !isEnd(day) && !isDateDisabled(day)
+                "
+                [class.dark:text-slate-600]="
+                  !isCurrentMonth(day) && !isStart(day) && !isEnd(day) && !isDateDisabled(day)
+                "
+                [class.text-slate-700]="
+                  isCurrentMonth(day) && !isStart(day) && !isEnd(day) && !isDateDisabled(day)
+                "
+                [class.dark:text-slate-300]="
+                  isCurrentMonth(day) && !isStart(day) && !isEnd(day) && !isDateDisabled(day)
+                "
+                [class.hover:bg-slate-100]="
+                  !isStart(day) &&
+                  !isEnd(day) &&
+                  !isInRange(day) &&
+                  !isHoverRange(day) &&
+                  !isDateDisabled(day)
+                "
+                [class.dark:hover:bg-slate-800]="
+                  !isStart(day) &&
+                  !isEnd(day) &&
+                  !isInRange(day) &&
+                  !isHoverRange(day) &&
+                  !isDateDisabled(day)
+                "
+                [class.cursor-pointer]="!isDateDisabled(day)"
+                [class.!text-[var(--color-primary)]]="
+                  (isInRange(day) || isHoverRange(day)) && !isStart(day) && !isEnd(day)
+                "
+                [class.bg-[var(--color-primary)]]="isStart(day) || isEnd(day)"
+                [class.!text-white]="isStart(day) || isEnd(day)"
+                [class.shadow-md]="isStart(day) || isEnd(day)"
+                [class.shadow-[var(--color-primary)]/30]="isStart(day) || isEnd(day)"
+                [class.font-extrabold]="isStart(day) || isEnd(day)"
+                [class.opacity-30]="isDateDisabled(day)"
+                [class.cursor-not-allowed]="isDateDisabled(day)"
+                [class.pointer-events-none]="isDateDisabled(day)"
+              >
+                {{ day.getDate() }}
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (showTime) {
+        <div class="flex flex-col gap-2 pt-3.5 border-t border-slate-100 dark:border-slate-800/60 select-none">
+          <div class="grid grid-cols-2 gap-3 select-none">
+            <div class="flex flex-col gap-1.5 select-none">
+              <label class="form-label !mb-0 flex items-center gap-1">
+                <app-icon name="clock" class="w-3 h-3 text-[var(--color-primary)] shrink-0" />
+                {{ 'date.start_time' | translate }}
+              </label>
+              <div class="flex items-center justify-center gap-1 bg-slate-100 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 rounded-xl px-2 py-1.5 h-[38px] select-none">
+                <select
+                  [ngModel]="startHour()"
+                  (ngModelChange)="selectTimeValue('startHour', $event)"
+                  class="bg-transparent text-xs font-black text-slate-800 dark:text-slate-200 outline-none cursor-pointer select-none"
+                >
+                  @for (h of hoursArray; track h) {
+                    <option [value]="h" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                      {{ h }}
+                    </option>
+                  }
+                </select>
+                <span class="font-black text-slate-400 dark:text-slate-500 select-none">:</span>
+                <select
+                  [ngModel]="startMinute()"
+                  (ngModelChange)="selectTimeValue('startMinute', $event)"
+                  class="bg-transparent text-xs font-black text-slate-800 dark:text-slate-200 outline-none cursor-pointer select-none"
+                >
+                  @for (m of minutesArray; track m) {
+                    <option [value]="m" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                      {{ m }}
+                    </option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5 select-none">
+              <label class="form-label !mb-0 flex items-center gap-1">
+                <app-icon name="clock" class="w-3 h-3 text-[var(--color-primary)] shrink-0" />
+                {{ 'date.end_time' | translate }}
+              </label>
+              <div class="flex items-center justify-center gap-1 bg-slate-100 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 rounded-xl px-2 py-1.5 h-[38px] select-none">
+                <select
+                  [ngModel]="endHour()"
+                  (ngModelChange)="selectTimeValue('endHour', $event)"
+                  class="bg-transparent text-xs font-black text-slate-800 dark:text-slate-200 outline-none cursor-pointer select-none"
+                >
+                  @for (h of hoursArray; track h) {
+                    <option [value]="h" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                      {{ h }}
+                    </option>
+                  }
+                </select>
+                <span class="font-black text-slate-400 dark:text-slate-500 select-none">:</span>
+                <select
+                  [ngModel]="endMinute()"
+                  (ngModelChange)="selectTimeValue('endMinute', $event)"
+                  class="bg-transparent text-xs font-black text-slate-800 dark:text-slate-200 outline-none cursor-pointer select-none"
+                >
+                  @for (m of minutesArray; track m) {
+                    <option [value]="m" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                      {{ m }}
+                    </option>
+                  }
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div
+        class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/60 select-none"
+      >
+        <button
+          type="button"
+          (click)="cancel($event)"
+          class="btn-cancel btn-sm min-w-[76px] select-none"
+        >
+          {{ 'action.cancel' | translate }}
+        </button>
+        <button
+          type="button"
+          (click)="apply($event)"
+          [disabled]="!tempStartDate()"
+          class="btn-primary btn-sm min-w-[76px] select-none"
+        >
+          {{ 'common.apply' | translate }}
+        </button>
+      </div>
+    </div>
+  }
+</div>

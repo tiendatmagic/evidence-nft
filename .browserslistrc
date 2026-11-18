@@ -1,0 +1,6 @@
+ios >= 15
+safari >= 15
+chrome >= 64
+firefox >= 100
+not op_mini all
+not kaios > 0

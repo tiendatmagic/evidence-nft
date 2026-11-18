@@ -1,0 +1,70 @@
+<div class="relative block select-none">
+  <button
+    #triggerBtn
+    type="button"
+    (click)="toggleDropdown($event)"
+    class="min-w-9 w-9 h-9 min-[360px]:min-w-10 min-[360px]:w-10 min-[360px]:h-10 rounded-xl bg-slate-100/80 dark:bg-slate-900/80 hover:bg-slate-200/80 dark:hover:bg-slate-800/80 border border-slate-200/50 dark:border-slate-800/50 text-slate-700 dark:text-slate-200 text-xs font-bold transition-[transform,scale,background-color,box-shadow] duration-200 flex items-center justify-center cursor-pointer shadow-xs active:scale-95 shrink-0 !p-0 select-none"
+    [title]="'header.select_network' | translate"
+    [attr.aria-expanded]="isOpen()"
+  >
+    <app-icon name="globe" class="w-4.5 h-4.5 sm:w-5 sm:h-5 text-slate-700 dark:text-slate-200" />
+  </button>
+
+  @if (isOpen()) {
+    <div
+      [ngStyle]="dropdownStyle"
+      class="dropdown-menu-popover glass-popover border border-slate-200/80 dark:border-slate-800/80 rounded-[15px] p-2 text-slate-800 dark:text-slate-100 focus:outline-none select-none"
+    >
+      <div
+        class="form-label px-3 py-2"
+      >
+        {{ 'header.popular_networks' | translate }}
+      </div>
+
+      <div class="space-y-0.5 select-none">
+        @for (chain of stateService.POPULAR_CHAINS; track chain.chainId) {
+          @let isSelected =
+            (stateService.isConnected()
+              ? stateService.chainId()
+              : +stateService.configuredChainId()) === +chain.chainId;
+          <button
+            type="button"
+            (click)="switchNetwork(+chain.chainId, $event)"
+            class="w-full flex items-center justify-between px-3 py-2.5 text-sm font-semibold rounded-[11px] transition-[background-color] duration-150 text-left cursor-pointer select-none"
+            [ngClass]="{
+              'bg-primary/10 dark:bg-primary/20 text-primary font-bold':
+                isSelected,
+              'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80':
+                !isSelected,
+            }"
+          >
+            <div class="flex items-center gap-3 truncate min-w-0">
+              <span
+                [style.backgroundColor]="chain.color || '#94a3b8'"
+                class="w-3 h-3 rounded-full inline-block shadow-xs shrink-0 ring-2 ring-white/20 select-none"
+              ></span>
+              <span class="truncate select-none">
+                {{ chain.name.replace(' Mainnet', '') }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0 ml-2">
+              @if (isSelected) {
+                <app-icon
+                  name="check"
+                  class="w-4 h-4 text-primary stroke-[3]"
+                />
+              } @else {
+                <span
+                  class="px-1.5 py-0.5 text-[11px] font-mono rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700/60 select-none"
+                >
+                  {{ chain.chainId }}
+                </span>
+              }
+            </div>
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

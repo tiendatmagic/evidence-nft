@@ -1,0 +1,94 @@
+<div class="w-full overflow-x-auto">
+  @if (loading) {
+    <div class="p-6">
+      <app-skeleton-loader type="table" [rows]="5" [cols]="columns.length" />
+    </div>
+  } @else if (processedData().length === 0) {
+    <div class="p-6">
+      <app-empty-state
+        [iconName]="emptyIcon"
+        [title]="emptyText || ('table_ui.empty_title' | translate)"
+        [description]="'table_ui.empty_desc' | translate"
+        size="sm"
+      />
+    </div>
+  } @else {
+    <table class="w-full min-w-max border-collapse text-left">
+      <thead>
+        <tr
+          class="bg-slate-100/40 dark:bg-slate-950/20 border-b border-slate-200/50 dark:border-slate-800/50 select-none"
+        >
+          @for (col of columns; track col.key) {
+            <th
+              (click)="onHeaderClick(col)"
+              [class.cursor-pointer]="col.sortable"
+              [class.hover:bg-slate-100/40]="col.sortable"
+              [class.dark:hover:bg-slate-950/30]="col.sortable"
+              class="px-6 py-4 text-[11px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider transition-[background-color] duration-200"
+              [ngClass]="col.headerClass || ''"
+            >
+              <div
+                class="flex items-center gap-1.5"
+                [ngClass]="{
+                  'justify-start': !col.align || col.align === 'left',
+                  'justify-center': col.align === 'center',
+                  'justify-end': col.align === 'right',
+                }"
+              >
+                <span>{{ col.label }}</span>
+                @if (col.sortable) {
+                  <span class="inline-flex items-center text-slate-400 dark:text-slate-500 w-3.5 h-3.5">
+                    @if (sortKeySignal() === col.key) {
+                      <app-icon
+                        name="arrow-up"
+                        class="w-3.5 h-3.5 text-[var(--color-primary)] transition-transform duration-200 shrink-0 origin-center"
+                        [class.rotate-180]="sortDirectionSignal() === 'desc'"
+                      />
+                    } @else {
+                      <span
+                        class="opacity-0 group-hover:opacity-100 transition-opacity w-3.5 h-3.5 inline-flex items-center justify-center"
+                      >
+                        <app-icon
+                          name="chevron-down"
+                          class="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 shrink-0"
+                        />
+                      </span>
+                    }
+                  </span>
+                }
+              </div>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100 dark:divide-slate-800/40">
+        @for (row of processedData(); track row.id || $index; let rowIndex = $index) {
+          <tr
+            [class.hover:bg-slate-100/50]="hoverable"
+            [class.dark:hover:bg-slate-900/40]="hoverable"
+            class="transition-[background-color] duration-150"
+          >
+            @for (col of columns; track col.key) {
+              <td
+                class="px-6 py-4 text-sm font-semibold text-slate-700 dark:text-slate-300"
+                [ngClass]="col.cellClass || ''"
+                [style.text-align]="col.align || 'left'"
+              >
+                @if (getTemplate(col.key); as template) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      template;
+                      context: { $implicit: row[col.key], row: row, index: rowIndex }
+                    "
+                  ></ng-container>
+                } @else {
+                  {{ row[col.key] }}
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

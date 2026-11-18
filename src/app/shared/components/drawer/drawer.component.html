@@ -1,0 +1,58 @@
+@if (isRendered) {
+  <div
+    [class]="'drawer-backdrop fixed inset-0 z-[60] flex ' + positionContainerClass"
+  >
+    <div
+      aria-hidden="true"
+      class="absolute inset-0 bg-black/40"
+      [ngClass]="isClosing ? 'animate-drawer-backdrop-out' : 'animate-drawer-backdrop'"
+      (click)="closeDrawer()"
+    ></div>
+
+    <div
+      [class]="
+        'relative z-10 glass-dialog border-slate-200/50 dark:border-slate-800/50 flex flex-col overflow-hidden ' +
+        panelPositionClass
+      "
+      (click)="$event.stopPropagation()"
+    >
+      <div
+        class="px-6 py-4 border-b border-slate-200/50 dark:border-slate-800/50 flex items-center justify-between shrink-0 bg-slate-100/50 dark:bg-slate-950/40"
+      >
+        <div>
+          <h3
+            class="text-base sm:text-lg font-black text-slate-800 dark:text-slate-100 tracking-tight"
+          >
+            {{ title }}
+          </h3>
+          @if (subtitle) {
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
+              {{ subtitle }}
+            </p>
+          }
+        </div>
+
+        <button
+          type="button"
+          (click)="closeDrawer()"
+          class="btn-close"
+          [attr.aria-label]="'showcase.close_drawer' | translate"
+        >
+          <app-icon name="close" class="w-5 h-5 flex items-center justify-center"></app-icon>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 space-y-4">
+        <ng-content></ng-content>
+      </div>
+
+      @if (hasFooter) {
+        <div
+          class="px-6 py-4 border-t border-slate-200/60 dark:border-slate-800/60 shrink-0 bg-slate-100/50 dark:bg-slate-950/40"
+        >
+          <ng-content select="[drawer-footer]"></ng-content>
+        </div>
+      }
+    </div>
+  </div>
+}

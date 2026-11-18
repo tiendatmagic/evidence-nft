@@ -1,0 +1,202 @@
+<aside
+  class="fixed inset-y-0 left-0 z-50 h-full h-[100dvh] bg-white dark:bg-slate-950 border-r border-slate-200/50 dark:border-slate-900/50 hidden md:flex flex-col shadow-sm select-none transition-[width] duration-300 ease-in-out group/sidebar"
+  [class.w-72]="!stateService.isSidebarCollapsed()"
+  [class.w-20]="stateService.isSidebarCollapsed()"
+>
+  <button
+    (click)="stateService.toggleSidebarCollapse()"
+    class="absolute -right-[17px] top-8 sm:top-10 -translate-y-1/2 z-10 w-8.5 h-8.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-md flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-primary transition-[transform,scale,background-color,box-shadow] duration-200 active:scale-95 hover:scale-105"
+    [attr.aria-label]="
+      (stateService.isSidebarCollapsed() ? 'showcase.expand_sidebar' : 'showcase.collapse_sidebar')
+        | translate
+    "
+    [title]="
+      (stateService.isSidebarCollapsed() ? 'showcase.expand_sidebar' : 'showcase.collapse_sidebar')
+        | translate
+    "
+  >
+    <app-icon
+      name="chevron-left"
+      class="w-4.5 h-4.5 transition-transform duration-300 shrink-0 origin-center"
+      [class.rotate-180]="stateService.isSidebarCollapsed()"
+    />
+  </button>
+
+  <a
+    routerLink="/"
+    class="h-16 sm:h-20 flex items-center border-b border-slate-200/50 dark:border-slate-900/50 cursor-pointer shrink-0"
+    [class.gap-3.5]="!stateService.isSidebarCollapsed()"
+    [class.pl-6]="!stateService.isSidebarCollapsed()"
+    [class.pr-8]="!stateService.isSidebarCollapsed()"
+    [class.justify-center]="stateService.isSidebarCollapsed()"
+    [class.px-3]="stateService.isSidebarCollapsed()"
+  >
+    <app-logo class="w-11 h-11 shrink-0" />
+    @if (!stateService.isSidebarCollapsed()) {
+      <div class="flex flex-col select-none overflow-hidden whitespace-nowrap">
+        <span
+          class="text-base font-black tracking-tight leading-none text-slate-800 dark:text-white mb-1.5"
+        >
+          <span class="text-primary">Evidence</span>
+          <span class="text-secondary">NFT</span>
+        </span>
+        <span
+          class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none"
+        >
+          {{ 'nav.tagline' | translate }}
+        </span>
+      </div>
+    }
+  </a>
+
+  <nav
+    #desktopNavEl
+    class="relative flex-1 py-6 space-y-1.5 overflow-y-auto"
+    [class.px-4]="!stateService.isSidebarCollapsed()"
+    [class.px-2.5]="stateService.isSidebarCollapsed()"
+  >
+    @if (isSidebarAnimationEnabled() && indicatorStyle().ready) {
+      <div
+        class="sidebar-menu-pill absolute rounded-xl bg-primary/10 pointer-events-none z-0"
+        [class.transition-[top,height,left,width]]="indicatorStyle().animated"
+        [class.duration-300]="indicatorStyle().animated"
+        [class.ease-out]="indicatorStyle().animated"
+        [class.opacity-0]="!indicatorStyle().ready"
+        [class.opacity-100]="indicatorStyle().ready"
+        [style.top]="indicatorStyle().top"
+        [style.height]="indicatorStyle().height"
+        [style.left]="indicatorStyle().left"
+        [style.width]="indicatorStyle().width"
+      ></div>
+    }
+
+    @for (item of navItems; track item.path; let idx = $index) {
+      <a
+        #desktopNavItemEl
+        #rla="routerLinkActive"
+        [routerLink]="item.path"
+        [routerLinkActiveOptions]="{ exact: !!item.exact }"
+        routerLinkActive=""
+        (click)="onNavItemClick(idx)"
+        class="relative z-10 flex items-center rounded-xl font-semibold text-sm transition-[background-color] duration-200 cursor-pointer"
+        [class.text-slate-600]="!rla.isActive"
+        [class.dark:text-slate-400]="!rla.isActive"
+        [class.text-primary]="rla.isActive"
+        [class.font-extrabold]="rla.isActive"
+        [class.bg-primary/10]="rla.isActive && !isSidebarAnimationEnabled()"
+        [class.hover:bg-slate-100]="!rla.isActive && !isSidebarAnimationEnabled()"
+        [class.dark:hover:bg-slate-800/50]="!rla.isActive && !isSidebarAnimationEnabled()"
+        [class.gap-3.5]="!stateService.isSidebarCollapsed()"
+        [class.px-4]="!stateService.isSidebarCollapsed()"
+        [class.py-3]="!stateService.isSidebarCollapsed()"
+        [class.justify-center]="stateService.isSidebarCollapsed()"
+        [class.p-3]="stateService.isSidebarCollapsed()"
+        [attr.title]="stateService.isSidebarCollapsed() ? (item.labelKey | translate) : null"
+      >
+        <app-icon [name]="item.icon" class="w-5 h-5 shrink-0" />
+        @if (!stateService.isSidebarCollapsed()) {
+          <span class="whitespace-nowrap overflow-hidden">{{ item.labelKey | translate }}</span>
+        }
+      </a>
+    }
+  </nav>
+
+  <div
+    class="py-4 border-t border-slate-200/50 dark:border-slate-900/50 bg-slate-100/30 dark:bg-slate-900/10 space-y-4 shrink-0 mt-auto"
+    [class.px-5]="!stateService.isSidebarCollapsed()"
+    [class.px-2]="stateService.isSidebarCollapsed()"
+  >
+    @if (!stateService.isSidebarCollapsed()) {
+      @if (stateService.isWeb3Enabled) {
+        <app-tx-speed-selector />
+      }
+      <app-theme-switcher />
+    } @else {
+      <div class="flex flex-col items-center gap-2">
+        <button
+          (click)="stateService.toggleTheme()"
+          [title]="'theme.label' | translate"
+          class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-[transform,scale,background-color,box-shadow] duration-200 cursor-pointer shadow-xs border border-slate-200/50 dark:border-slate-800/50"
+        >
+          <app-icon
+            [name]="stateService.isDarkMode() ? 'sun' : 'moon'"
+            class="w-4.5 h-4.5 text-primary"
+          />
+        </button>
+      </div>
+    }
+  </div>
+</aside>
+
+<div
+  class="fixed inset-0 z-[60] md:hidden select-none overflow-hidden transition-[visibility] duration-300"
+  [class.invisible]="!stateService.showMobileMenu()"
+  [class.pointer-events-none]="!stateService.showMobileMenu()"
+  [class.delay-300]="!stateService.showMobileMenu()"
+  [class.visible]="stateService.showMobileMenu()"
+  [class.pointer-events-auto]="stateService.showMobileMenu()"
+  [class.delay-0]="stateService.showMobileMenu()"
+>
+  <div
+    class="fixed inset-0 bg-black/50 transition-opacity duration-300 ease-in-out"
+    [class.opacity-0]="!stateService.showMobileMenu()"
+    [class.pointer-events-none]="!stateService.showMobileMenu()"
+    [class.opacity-100]="stateService.showMobileMenu()"
+    [class.pointer-events-auto]="stateService.showMobileMenu()"
+    (click)="stateService.showMobileMenu.set(false)"
+    aria-hidden="true"
+  ></div>
+
+  <div
+    class="fixed inset-y-0 left-0 z-[70] w-72 sm:w-80 h-full h-[100dvh] glass-dialog flex flex-col border-r border-slate-200/50 dark:border-slate-900/50 transition-transform duration-300 ease-in-out"
+    [class.-translate-x-full]="!stateService.showMobileMenu()"
+    [class.pointer-events-none]="!stateService.showMobileMenu()"
+    [class.translate-x-0]="stateService.showMobileMenu()"
+    [class.pointer-events-auto]="stateService.showMobileMenu()"
+  >
+    <a
+      routerLink="/"
+      (click)="stateService.showMobileMenu.set(false)"
+      class="h-16 sm:h-20 flex items-center gap-3.5 pl-6 pr-6 border-b border-slate-200/50 dark:border-slate-900/50 cursor-pointer shrink-0"
+    >
+      <app-logo class="w-11 h-11 shrink-0" />
+      <div class="flex flex-col select-none overflow-hidden whitespace-nowrap">
+        <span
+          class="text-base font-black tracking-tight leading-none text-slate-800 dark:text-white mb-1.5"
+        >
+          <span class="text-primary">Evidence</span>
+          <span class="text-secondary">NFT</span>
+        </span>
+        <span
+          class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none"
+        >
+          {{ 'nav.tagline' | translate }}
+        </span>
+      </div>
+    </a>
+
+    <nav class="flex-1 py-6 px-4 space-y-1.5 overflow-y-auto">
+      @for (item of navItems; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="!bg-primary/10 !text-primary !font-extrabold"
+          [routerLinkActiveOptions]="{ exact: !!item.exact }"
+          (click)="stateService.showMobileMenu.set(false)"
+          class="flex items-center gap-3.5 px-4 py-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/50 text-slate-600 dark:text-slate-400 font-semibold text-sm transition-[background-color] duration-200 cursor-pointer"
+        >
+          <app-icon [name]="item.icon" class="w-5 h-5 shrink-0" />
+          <span class="whitespace-nowrap overflow-hidden">{{ item.labelKey | translate }}</span>
+        </a>
+      }
+    </nav>
+
+    <div
+      class="py-4 px-5 border-t border-slate-200/50 dark:border-slate-900/50 bg-slate-100/30 dark:bg-slate-900/10 space-y-4 shrink-0 mt-auto"
+    >
+      @if (stateService.isWeb3Enabled) {
+        <app-tx-speed-selector />
+      }
+      <app-theme-switcher />
+    </div>
+  </div>
+</div>

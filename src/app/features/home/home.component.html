@@ -1,0 +1,3142 @@
+<main class="max-w-[1530px] mx-auto w-full px-4 sm:px-6 py-6 md:py-10 space-y-6 md:space-y-8">
+  @if (stateService.isWeb3Enabled && !stateService.isConnected()) {
+    <div app-card class="text-center max-w-2xl mx-auto">
+      <div
+        class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6 text-primary border border-primary/20"
+      >
+        <app-icon name="link-chain" class="w-8 h-8" strokeWidth="1.5" />
+      </div>
+      <h2 class="text-2xl md:text-3xl font-black text-slate-800 dark:text-white mb-4">
+        {{ 'wallet.connect_prompt_title' | translate }}
+      </h2>
+      <p
+        class="text-slate-500 dark:text-slate-400 text-sm sm:text-base mb-8 max-w-md mx-auto leading-relaxed"
+      >
+        {{ 'wallet.connect_prompt_desc' | translate }}
+      </p>
+      <button app-button variant="primary" size="md" (click)="stateService.connectWallet()">
+        <app-icon name="wallet" class="w-5 h-5" strokeWidth="2" />
+        {{ 'header.connect_wallet' | translate }}
+      </button>
+    </div>
+  }
+
+  @if (stateService.isWeb3Enabled && stateService.isConnected()) {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8 items-start">
+      <div class="lg:col-span-5 space-y-5 md:space-y-6">
+        <div app-card>
+          <h3
+            class="form-label mb-4"
+          >
+            {{ 'wallet.dashboard_title' | translate }}
+          </h3>
+
+          <div class="space-y-4">
+            <div class="flex flex-col py-1">
+              <span class="form-label">{{
+                'wallet.balance' | translate
+              }}</span>
+              <span
+                class="text-3xl sm:text-4xl font-black text-transparent bg-gradient-to-r from-secondary to-primary bg-clip-text mt-0.5"
+              >
+                {{ stateService.balance() }} {{ stateService.chainSymbol() }}
+              </span>
+            </div>
+
+            <div>
+              <span class="form-label mb-1.5">{{ 'wallet.account_address' | translate }}</span>
+              <div
+                class="flex items-center justify-between p-3.5 rounded-[15px] bg-slate-100/60 dark:bg-slate-950/40 border border-slate-200/40 dark:border-slate-800/40"
+              >
+                <span
+                  class="text-xs font-mono text-slate-600 dark:text-slate-300 truncate pr-2"
+                >
+                  {{ stateService.address() }}
+                </span>
+                <app-copy-to-clipboard
+                  [textToCopy]="stateService.address() || ''"
+                  [label]="'cards.copy_to_clipboard.copy_btn' | translate"
+                  size="sm"
+                />
+              </div>
+            </div>
+
+            <div
+              class="grid grid-cols-2 gap-4 border-t border-slate-100 dark:border-slate-800/40 pt-4"
+            >
+              <div>
+                <span
+                  class="form-label mb-1"
+                >
+                  {{ 'showcase.balance' | translate }}
+                </span>
+                <span class="text-lg font-black text-slate-800 dark:text-slate-100">
+                  {{ stateService.balance() || '0.00' }} {{ stateService.chainSymbol() }}
+                </span>
+              </div>
+              <div>
+                <span
+                  class="form-label mb-1"
+                >
+                  {{ 'showcase.network' | translate }}
+                </span>
+                <app-badge variant="success" rounded="full" size="md">
+                  {{ stateService.networkName() }}
+                </app-badge>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-200 tracking-tight">
+            {{ 'showcase.switch_network' | translate }}
+          </h3>
+          <div class="grid grid-cols-2 gap-3">
+            @for (chain of stateService.POPULAR_CHAINS; track chain.chainId) {
+              <button
+                [class.!border-primary]="
+                  (stateService.isConnected()
+                    ? stateService.chainId()
+                    : +stateService.configuredChainId()) === +chain.chainId
+                "
+                [class.!bg-primary\/5]="
+                  (stateService.isConnected()
+                    ? stateService.chainId()
+                    : +stateService.configuredChainId()) === +chain.chainId
+                "
+                [class.!text-primary]="
+                  (stateService.isConnected()
+                    ? stateService.chainId()
+                    : +stateService.configuredChainId()) === +chain.chainId
+                "
+                (click)="stateService.switchNetwork(+chain.chainId)"
+                class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200/60 dark:border-slate-800/60 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-900/80 transition-[transform,scale,background-color,box-shadow] duration-200 cursor-pointer shadow-xs"
+              >
+                <span
+                  [style.backgroundColor]="chain.color || '#94a3b8'"
+                  class="w-2 h-2 rounded-full flex-shrink-0"
+                ></span>
+                {{ chain.name.replace(' Mainnet', '') }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7 space-y-6">
+        <div app-card>
+          <div class="flex items-center gap-3 mb-6">
+            <div
+              class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shrink-0 aspect-square"
+            >
+              <app-icon name="send" class="w-5 h-5" />
+            </div>
+            <div>
+              <h3 class="text-base font-black text-slate-800 dark:text-white">
+                {{ 'showcase.send_transaction_title' | translate }}
+              </h3>
+              <p class="text-xs text-slate-400 dark:text-slate-500">
+                {{
+                  'showcase.send_transaction_description'
+                    | translate: { symbol: stateService.chainSymbol() }
+                }}
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="form-field">
+              <label>{{ 'home.tx_recipient_address' | translate }}</label>
+              <app-custom-input
+                type="text"
+                placeholder="0x..."
+                [(ngModel)]="toAddress"
+                customClass="font-mono"
+              />
+            </div>
+
+            <div class="form-field">
+              <label>{{
+                'home.tx_amount_label' | translate: { symbol: stateService.chainSymbol() }
+              }}</label>
+              <app-custom-input
+                type="text"
+                inputmode="decimal"
+                placeholder="0.01"
+                [ngModel]="amount()"
+                (ngModelChange)="onAmountChange($event)"
+              />
+            </div>
+
+            <button
+              app-button
+              variant="primary"
+              class="w-full py-3.5 text-sm font-bold shadow-md cursor-pointer mt-2"
+              [disabled]="txLoading()"
+              (click)="sendTransaction()"
+            >
+              @if (txLoading()) {
+                <app-icon name="loading" class="w-4 h-4 animate-spin" />
+                {{ 'common.loading' | translate }}
+              } @else {
+                <app-icon name="send" class="w-4 h-4" />
+                {{ 'showcase.send_transaction_title' | translate }}
+              }
+            </button>
+
+            @if (txHash()) {
+              <div
+                class="bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-4 space-y-2 mt-4"
+              >
+                <div class="flex items-center gap-2 text-emerald-500 text-xs font-bold">
+                  <app-icon name="check-circle" class="w-4 h-4" />
+                  <span>{{ 'home.tx_success_title' | translate }}</span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span
+                    class="form-label !mb-0"
+                    >{{ 'showcase.transaction_hash' | translate }}</span
+                  >
+                  <a
+                    [href]="currentTxExplorerUrl()" rel="noopener noreferrer"
+                    target="_blank"
+                    class="text-xs font-mono text-primary hover:text-primary/80 truncate underline cursor-pointer"
+                  >
+                    {{ txHash() }}
+                  </a>
+                </div>
+              </div>
+            }
+
+            @if (txError()) {
+              <app-alert type="error" [dismissible]="false">
+                <span class="break-words min-w-0"
+                  >{{ 'home.error_prefix' | translate }}: {{ txError() }}</span
+                >
+              </app-alert>
+            }
+          </div>
+        </div>
+
+        <div app-card>
+          <div class="flex items-center gap-3 mb-6">
+            <div
+              class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shrink-0 aspect-square"
+            >
+              <app-icon name="pen" class="w-5 h-5" />
+            </div>
+            <div>
+              <h3 class="text-base font-black text-slate-800 dark:text-white">
+                {{ 'home.sign_demo_title' | translate }}
+              </h3>
+              <p class="text-xs text-slate-400 dark:text-slate-500">
+                {{ 'showcase.sign_message_description' | translate }}
+              </p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="form-field">
+              <label>{{ 'home.sign_message_content' | translate }}</label>
+              <app-custom-input type="textarea" [rows]="2" [(ngModel)]="messageToSign" [placeholder]="'home.sign_message_content' | translate" />
+            </div>
+
+            <button
+              app-button
+              variant="primary"
+              class="w-full py-3.5 text-sm font-bold shadow-md cursor-pointer mt-2"
+              [disabled]="signLoading()"
+              (click)="signMessage()"
+            >
+              @if (signLoading()) {
+                <app-icon name="loading" class="w-4 h-4 animate-spin" />
+                {{ 'common.loading' | translate }}
+              } @else {
+                <app-icon name="pen" class="w-4 h-4" />
+                {{ 'home.sign_demo_title' | translate }}
+              }
+            </button>
+
+            @if (signature()) {
+              <div class="bg-primary/10 border border-primary/20 rounded-xl p-4 space-y-2 mt-4">
+                <div class="flex items-center justify-between text-primary text-xs font-bold">
+                  <div class="flex items-center gap-2">
+                    <app-icon name="pen" class="w-4 h-4" />
+                    <span>{{ 'home.sign_success_title' | translate }}</span>
+                  </div>
+                </div>
+                <div
+                  class="flex gap-2 items-start bg-white/50 dark:bg-slate-950/40 p-2.5 rounded-xl border border-slate-200/20 dark:border-slate-800/40"
+                >
+                  <span
+                    class="text-xs font-mono break-all text-slate-600 dark:text-slate-300 min-w-0 flex-1 leading-relaxed"
+                  >
+                    {{ signature() }}
+                  </span>
+                  <app-copy-to-clipboard
+                    [textToCopy]="signature() || ''"
+                    size="sm"
+                    class="shrink-0 mt-0.5"
+                  />
+                </div>
+              </div>
+            }
+
+            @if (signError()) {
+              <app-alert type="error" [dismissible]="false">
+                <span class="break-words min-w-0"
+                  >{{ 'home.error_prefix' | translate }}: {{ signError() }}</span
+                >
+              </app-alert>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+  <div class="space-y-4">
+    <div class="flex items-center gap-3">
+      <div
+        class="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shrink-0 aspect-square"
+      >
+        <app-icon name="grid" class="w-5 h-5" />
+      </div>
+      <div>
+        <h3 class="text-base font-black text-slate-800 dark:text-white">
+          {{ 'home.showcase_title' | translate }}
+        </h3>
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          {{ 'home.showcase_subtitle' | translate }}
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="toggle" class="w-3.5 h-3.5 text-primary" />
+          {{ 'showcase.custom_switch' | translate }}
+        </h4>
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-600 dark:text-slate-300">{{
+              'showcase.compact_toggle' | translate
+            }}</span>
+            <app-custom-switch
+              [checked]="demoSwitchChecked()"
+              (checkedChange)="demoSwitchChecked.set($event)"
+              [label]="'showcase.enable_notifications' | translate"
+            />
+          </div>
+          <app-custom-switch
+            type="full"
+            [label]="'showcase.confirm_transaction' | translate"
+            [description]="
+              'showcase.confirm_transaction_description'
+                | translate: { symbol: stateService.chainSymbol() }
+            "
+            [checked]="demoSwitchFull()"
+            (checkedChange)="demoSwitchFull.set($event)"
+          />
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+          >
+            compact={{ demoSwitchChecked() }} &nbsp;|&nbsp; full={{ demoSwitchFull() }}
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="radio" class="w-3.5 h-3.5 text-primary" />
+          {{ 'showcase.custom_radio' | translate }}
+        </h4>
+        <div class="space-y-3">
+          @for (opt of demoRadioOptions(); track opt.value) {
+            <app-custom-radio
+              name="demoChain"
+              [value]="opt.value"
+              [label]="opt.label"
+              [description]="opt.description"
+              [checked]="demoRadioValue() === opt.value"
+              (select)="demoRadioValue.set($event)"
+            />
+          }
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+          >
+            selected={{ demoRadioValue() }}
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="checkbox" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'showcase.custom_checkbox' | translate }}
+        </h4>
+        <div class="space-y-4">
+          <app-custom-checkbox
+            [ngModel]="demoCheckboxValue()"
+            (ngModelChange)="demoCheckboxValue.set($event)"
+            [label]="'cards.controls.checkbox_agree' | translate"
+            [description]="'showcase.checkbox_description' | translate"
+          />
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+          >
+            checked={{ demoCheckboxValue() }}
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="search" class="w-3.5 h-3.5 text-blue-500" strokeWidth="2.5" />
+          {{ 'showcase.custom_search' | translate }}
+        </h4>
+        <div class="space-y-3">
+          <app-custom-search-input
+            [placeholder]="'showcase.search_wallet_placeholder' | translate"
+            [debounce]="300"
+            [clearable]="true"
+            [ngModel]="demoSearchQuery()"
+            (valueChange)="demoSearchQuery.set($event)"
+          />
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+          >
+            query="{{ demoSearchQuery() || ('showcase.empty_value' | translate) }}"
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="chevron-down" class="w-3.5 h-3.5 text-emerald-500" strokeWidth="2.5" />
+          {{ 'showcase.custom_select' | translate }}
+        </h4>
+        <div class="space-y-4">
+          <div class="form-field">
+            <label>{{ 'cards.selects.label_single' | translate }}</label>
+            <app-custom-select
+              placeholder="-- {{ 'cards.selects.title' | translate }} --"
+              [options]="demoChainOptions"
+              valueKey="value"
+              labelKey="label"
+              [showSearch]="true"
+              placement="auto"
+              [value]="demoSelectValue()"
+              (valueChange)="demoSelectValue.set($event)"
+            />
+            <div
+              class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+            >
+              selected = {{ demoSelectValue() ?? ('cards.inputs.not_selected' | translate) }}
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>{{ 'cards.selects.label_ten' | translate }}</label>
+            <app-custom-select
+              placeholder="-- {{ 'cards.selects.title' | translate }} --"
+              [options]="demoTenChainOptions"
+              valueKey="value"
+              labelKey="label"
+              [showSearch]="true"
+              placement="auto"
+              [value]="demoSelectTenChainsValue()"
+              (valueChange)="demoSelectTenChainsValue.set($event)"
+            />
+            <div
+              class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+            >
+              selected =
+              {{ demoSelectTenChainsValue() ?? ('cards.inputs.not_selected' | translate) }}
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>{{ 'cards.selects.label_multi' | translate }}</label>
+            <app-custom-select
+              placeholder="-- {{ 'cards.selects.title' | translate }} --"
+              [options]="demoMultiSelectOptions()"
+              valueKey="id"
+              labelKey="name"
+              [multiple]="true"
+              [showSearch]="false"
+              placement="auto"
+              [value]="demoMultiSelectValue()"
+              (valueChange)="demoMultiSelectValue.set($event)"
+            />
+            <div
+              class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+            >
+              selected = [
+              {{ demoMultiSelectValue().join(', ') || ('cards.input_otp.empty_val' | translate) }} ]
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="calendar" class="w-3.5 h-3.5 text-amber-500" strokeWidth="2.5" />
+          {{ 'showcase.custom_date_picker' | translate }}
+        </h4>
+        <div class="flex flex-col gap-3.5">
+          <div
+            class="flex flex-col gap-2.5 p-3 bg-slate-100/50 dark:bg-slate-950/40 border border-slate-200/40 dark:border-slate-800/40 rounded-xl space-y-1.5"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{
+                'cards.date_picker.option_min_date' | translate
+              }}</span>
+              <app-custom-switch
+                [checked]="limitDatePicker()"
+                (checkedChange)="limitDatePicker.set($event)"
+              />
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{
+                'cards.date_picker.option_presets' | translate
+              }}</span>
+              <app-custom-switch
+                [checked]="demoDatePickerShowPresets()"
+                (checkedChange)="demoDatePickerShowPresets.set($event)"
+              />
+            </div>
+
+            @if (limitDatePicker()) {
+              <div
+                class="form-field pt-1 border-t border-slate-200/30 dark:border-slate-800/30 animate-in fade-in duration-200"
+              >
+                <label>{{ 'cards.date_picker.label_min_date' | translate }}</label>
+                <app-custom-input
+                  type="text"
+                  [ngModel]="demoDatePickerMinDate()"
+                  (ngModelChange)="demoDatePickerMinDate.set($event)"
+                  placeholder="2026-07-20"
+                />
+              </div>
+            }
+          </div>
+
+          <div class="form-field">
+            <label>{{ 'showcase.transaction_date' | translate }}</label>
+            <app-custom-date-picker
+              [placeholder]="'showcase.select_date_placeholder' | translate"
+              [minDate]="limitDatePicker() ? demoDatePickerMinDate() : ''"
+              [showPresets]="demoDatePickerShowPresets()"
+              [ngModel]="demoDatePickerValue()"
+              (ngModelChange)="demoDatePickerValue.set($event)"
+            />
+          </div>
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+          >
+            selected={{ demoDatePickerValue() || ('showcase.not_selected' | translate) }}
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="chevron-down" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'showcase.custom_accordion' | translate }}
+        </h4>
+        <div class="space-y-4">
+          <div
+            class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/40"
+          >
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{
+              'cards.accordion.option_multiple' | translate
+            }}</span>
+            <app-custom-switch
+              [checked]="demoAccordionMultiple()"
+              (checkedChange)="demoAccordionMultiple.set($event)"
+            />
+          </div>
+
+          <app-accordion [multiple]="demoAccordionMultiple()">
+            <app-accordion-item
+              [title]="'showcase.accordion_connect_title' | translate"
+              [subtitle]="'showcase.accordion_connect_subtitle' | translate"
+            >
+              {{ 'showcase.accordion_connect_content' | translate }}
+            </app-accordion-item>
+            <app-accordion-item
+              [title]="'showcase.accordion_network_title' | translate"
+              [subtitle]="'showcase.accordion_network_subtitle' | translate"
+            >
+              {{ 'showcase.accordion_network_content' | translate }}
+            </app-accordion-item>
+            <app-accordion-item
+              [title]="'showcase.accordion_sign_title' | translate"
+              [subtitle]="'showcase.accordion_sign_subtitle' | translate"
+            >
+              {{ 'showcase.accordion_sign_content' | translate }}
+            </app-accordion-item>
+          </app-accordion>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="check-badge" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'cards.badges.title' | translate }}
+        </h4>
+
+        <div class="space-y-5">
+          <div class="space-y-2">
+            <label
+              class="form-label"
+              >{{ 'showcase.tooltip_placement' | translate }}</label
+            >
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button
+                app-button
+                variant="cancel"
+                size="sm"
+                [appTooltip]="'showcase.tooltip_top' | translate"
+                tooltipIcon="sparkles"
+                tooltipPlacement="top"
+              >
+                {{ 'showcase.position_top' | translate }}
+              </button>
+              <button
+                app-button
+                variant="cancel"
+                size="sm"
+                [appTooltip]="'showcase.tooltip_bottom' | translate"
+                tooltipIcon="sparkles"
+                tooltipPlacement="bottom"
+              >
+                {{ 'showcase.position_bottom' | translate }}
+              </button>
+              <button
+                app-button
+                variant="cancel"
+                size="sm"
+                [appTooltip]="'showcase.tooltip_left' | translate"
+                tooltipIcon="chevron-left"
+                tooltipPlacement="left"
+              >
+                {{ 'showcase.position_left' | translate }}
+              </button>
+              <button
+                app-button
+                variant="cancel"
+                size="sm"
+                [appTooltip]="'showcase.tooltip_right' | translate"
+                tooltipIcon="chevron-right"
+                tooltipPlacement="right"
+              >
+                {{ 'showcase.position_right' | translate }}
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label
+              class="form-label"
+              >{{ 'showcase.badge_variants' | translate }}</label
+            >
+            <div class="flex flex-wrap gap-2 pt-1">
+              <app-badge variant="primary">{{ 'showcase.primary' | translate }}</app-badge>
+              <app-badge variant="secondary">{{ 'showcase.secondary' | translate }}</app-badge>
+              <app-badge variant="success" [pulse]="true">{{
+                'common.success' | translate
+              }}</app-badge>
+              <app-badge variant="warning">{{ 'showcase.warning' | translate }}</app-badge>
+              <app-badge variant="danger">{{ 'showcase.danger' | translate }}</app-badge>
+              <app-badge variant="info">{{ 'showcase.info' | translate }}</app-badge>
+              <app-badge variant="neutral">{{ 'showcase.neutral' | translate }}</app-badge>
+              <app-badge variant="ultra" [interactive]="true">{{
+                'showcase.ultra' | translate
+              }}</app-badge>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <div class="flex items-center justify-between mb-4">
+          <h4
+            class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-2"
+          >
+            <app-icon name="tabs" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+            {{ 'showcase.custom_tab_group' | translate }}
+          </h4>
+          <div class="w-36">
+            <app-tab-group
+              size="sm"
+              [options]="demoTabSizeOptions"
+              [activeValue]="demoTabSize()"
+              (valueChange)="demoTabSize.set($event)"
+            ></app-tab-group>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <app-tab-group
+            [size]="demoTabSize()"
+            [options]="demoTabOptions()"
+            [activeValue]="demoTabValue()"
+            (valueChange)="demoTabValue.set($event)"
+          ></app-tab-group>
+
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2.5 flex items-center justify-between"
+          >
+            <span>activeTab = "{{ demoTabValue() }}"</span>
+            <span class="text-primary font-bold">size = "{{ demoTabSize() }}"</span>
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon
+            name="sliders-horizontal"
+            class="w-3.5 h-3.5 text-emerald-500"
+            strokeWidth="2.5"
+          />
+          {{ 'showcase.custom_slider' | translate }}
+        </h4>
+
+        <div class="space-y-4">
+          <div class="form-field">
+            <label>{{ 'cards.slider.gas_priority' | translate }}</label>
+            <app-custom-slider
+              [min]="0"
+              [max]="10"
+              [step]="1"
+              [marks]="true"
+              color="primary"
+              [ngModel]="demoSliderVal1()"
+              (ngModelChange)="demoSliderVal1.set($event)"
+            ></app-custom-slider>
+          </div>
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+          >
+            priorityVal = {{ demoSliderVal1() }} (min: 0, max: 10, step: 1)
+          </div>
+
+          <div class="form-field">
+            <label>{{ 'cards.slider.token_amount' | translate }}</label>
+            <app-custom-slider
+              [min]="0"
+              [max]="100"
+              [step]="5"
+              [marks]="false"
+              color="neutral"
+              [ngModel]="demoSliderVal2()"
+              (ngModelChange)="demoSliderVal2.set($event)"
+            ></app-custom-slider>
+          </div>
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2"
+          >
+            tokenVal = {{ demoSliderVal2() }}% (min: 0, max: 100, step: 5)
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="list-bullet" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'showcase.demo_form_components' | translate }}
+        </h4>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="form-field">
+              <label>{{ 'cards.inputs.birthday' | translate }}</label>
+              <app-custom-date-picker
+                placeholder="-- {{ 'cards.inputs.birthday' | translate }} --"
+                [showPresets]="demoDatePickerShowPresets()"
+                [ngModel]="demoProfileBirthday()"
+                (ngModelChange)="demoProfileBirthday.set($event)"
+              />
+            </div>
+
+            <div class="form-field">
+              <label>{{ 'cards.inputs.gender' | translate }}</label>
+              <app-tab-group
+                [options]="genderOptions()"
+                [activeValue]="demoProfileGender()"
+                (valueChange)="demoProfileGender.set($event)"
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>{{ 'cards.inputs.wallet_address' | translate }}</label>
+            <app-custom-input
+              placeholder="0x..."
+              [ngModel]="demoProfileWallet()"
+              (ngModelChange)="demoProfileWallet.set($event)"
+            />
+          </div>
+
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2.5 space-y-0.5"
+          >
+            <div>
+              birthday = "{{ demoProfileBirthday() || ('cards.inputs.not_selected' | translate) }}"
+            </div>
+            <div>gender = "{{ demoProfileGender() }}"</div>
+            <div>
+              wallet = "{{ demoProfileWallet() || ('cards.inputs.not_entered' | translate) }}"
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="calendar" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'showcase.custom_date_time_range' | translate }}
+        </h4>
+
+        <div class="space-y-4">
+          <div class="form-field">
+            <label>{{ 'cards.date_picker.default_range' | translate }}</label>
+            <app-custom-date-time-range
+              placeholder="-- {{ 'cards.date_picker.range_date' | translate }} --"
+              [showPresets]="demoDatePickerShowPresets()"
+              [ngModel]="demoRangeValue()"
+              (ngModelChange)="demoRangeValue.set($event)"
+            />
+          </div>
+
+          <div class="form-field">
+            <label>{{ 'cards.date_picker.detail_range' | translate }}</label>
+            <app-custom-date-time-range
+              placeholder="-- {{ 'cards.date_picker.range_time' | translate }} --"
+              [showTime]="true"
+              [showPresets]="demoDatePickerShowPresets()"
+              [ngModel]="demoRangeWithTimeValue()"
+              (ngModelChange)="demoRangeWithTimeValue.set($event)"
+            />
+          </div>
+
+          <div class="form-field">
+            <label
+              >{{ 'cards.date_picker.limited_range' | translate }} (Min: 2026-07-10, Max:
+              2026-07-20)</label
+            >
+            <app-custom-date-time-range
+              [placeholder]="'showcase.limited_range_placeholder' | translate"
+              minDate="2026-07-10"
+              maxDate="2026-07-20"
+              [showPresets]="demoDatePickerShowPresets()"
+              [ngModel]="demoRangeLimitValue()"
+              (ngModelChange)="demoRangeLimitValue.set($event)"
+            />
+          </div>
+
+          <div
+            class="text-xs font-mono text-slate-400 bg-slate-100 dark:bg-slate-950/40 rounded-lg px-3 py-2.5 space-y-1"
+          >
+            <div>
+              range = start: "{{
+                demoRangeValue().startDate || ('showcase.empty_value' | translate)
+              }}" | end: "{{ demoRangeValue().endDate || ('showcase.empty_value' | translate) }}"
+            </div>
+            <div>
+              rangeWithTime = start: "{{
+                demoRangeWithTimeValue().startDate || ('showcase.empty_value' | translate)
+              }}" | end: "{{
+                demoRangeWithTimeValue().endDate || ('showcase.empty_value' | translate)
+              }}"
+            </div>
+            <div>
+              rangeLimit = start: "{{
+                demoRangeLimitValue().startDate || ('showcase.empty_value' | translate)
+              }}" | end: "{{
+                demoRangeLimitValue().endDate || ('showcase.empty_value' | translate)
+              }}"
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="sparkles" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'showcase.custom_ripple' | translate }}
+        </h4>
+
+        <div class="space-y-4">
+          <div
+            appRipple
+            [appRippleCentered]="demoRippleCentered()"
+            [appRippleDisabled]="demoRippleDisabled()"
+            [appRippleUnbounded]="demoRippleUnbounded()"
+            [appRippleColor]="demoRippleCustomColor() || demoRippleColor()"
+            [appRippleDuration]="demoRippleDuration()"
+            [appRippleOpacity]="demoRippleOpacity()"
+            class="h-32 rounded-[15px] border-2 border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center cursor-pointer select-none bg-slate-100/50 dark:bg-slate-950/20 hover:bg-slate-100/50 dark:hover:bg-slate-900/10 transition-[background-color] duration-200"
+          >
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{
+              'cards.ripple.click_touch_here' | translate
+            }}</span>
+            <span class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">{{
+              'cards.ripple.experience_ripple' | translate
+            }}</span>
+          </div>
+
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 border-t border-slate-100 dark:border-slate-800/40 pt-4"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{
+                'cards.ripple.center_ripple' | translate
+              }}</span>
+              <app-custom-switch
+                [checked]="demoRippleCentered()"
+                (checkedChange)="demoRippleCentered.set($event)"
+              />
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{
+                'cards.ripple.disabled' | translate
+              }}</span>
+              <app-custom-switch
+                [checked]="demoRippleDisabled()"
+                (checkedChange)="demoRippleDisabled.set($event)"
+              />
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{
+                'cards.ripple.unbounded' | translate
+              }}</span>
+              <app-custom-switch
+                [checked]="demoRippleUnbounded()"
+                (checkedChange)="demoRippleUnbounded.set($event)"
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label>{{ 'cards.ripple.preset_colors' | translate }}</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4 gap-2">
+              <button
+                app-button
+                variant="cancel"
+                size="sm"
+                [class.ring-2]="demoRippleColor() === '' && !demoRippleCustomColor()"
+                [class.ring-slate-400]="demoRippleColor() === '' && !demoRippleCustomColor()"
+                [class.dark:ring-slate-600]="demoRippleColor() === '' && !demoRippleCustomColor()"
+                (click)="demoRippleColor.set(''); demoRippleCustomColor.set('')"
+                class="!px-2 !py-2 text-xs font-bold justify-center"
+              >
+                {{ 'tx_speed.default' | translate }}
+              </button>
+              <button
+                app-button
+                variant="cancel"
+                size="sm"
+                [class.ring-2]="
+                  demoRippleColor() === 'rgba(255, 0, 221, 0.2)' && !demoRippleCustomColor()
+                "
+                [class.ring-primary]="
+                  demoRippleColor() === 'rgba(255, 0, 221, 0.2)' && !demoRippleCustomColor()
+                "
+                (click)="
+                  demoRippleColor.set('rgba(255, 0, 221, 0.2)'); demoRippleCustomColor.set('')
+                "
+                class="!px-2 !py-2 text-xs font-bold text-primary justify-center"
+              >
+                {{ 'showcase.primary' | translate }}
+              </button>
+              <button
+                app-button
+                variant="cancel"
+                size="sm"
+                [class.ring-2]="
+                  demoRippleColor() === 'rgba(128, 0, 255, 0.2)' && !demoRippleCustomColor()
+                "
+                [class.ring-secondary]="
+                  demoRippleColor() === 'rgba(128, 0, 255, 0.2)' && !demoRippleCustomColor()
+                "
+                (click)="
+                  demoRippleColor.set('rgba(128, 0, 255, 0.2)'); demoRippleCustomColor.set('')
+                "
+                class="!px-2 !py-2 text-xs font-bold text-secondary justify-center"
+              >
+                {{ 'showcase.secondary' | translate }}
+              </button>
+              <button
+                app-button
+                variant="cancel"
+                size="sm"
+                [class.ring-2]="
+                  demoRippleColor() === 'rgba(239, 68, 68, 0.2)' && !demoRippleCustomColor()
+                "
+                [class.ring-red-500]="
+                  demoRippleColor() === 'rgba(239, 68, 68, 0.2)' && !demoRippleCustomColor()
+                "
+                (click)="
+                  demoRippleColor.set('rgba(239, 68, 68, 0.2)'); demoRippleCustomColor.set('')
+                "
+                class="!px-2 !py-2 text-xs font-bold text-red-500 justify-center"
+              >
+                {{ 'showcase.danger' | translate }}
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-100 dark:border-slate-800/40 pt-4"
+          >
+            <div class="form-field justify-start">
+              <label>{{ 'cards.ripple.custom_color' | translate }}</label>
+              <div class="flex gap-2">
+                <app-custom-input
+                  [placeholder]="'showcase.color_example' | translate"
+                  [ngModel]="demoRippleCustomColor()"
+                  (ngModelChange)="demoRippleCustomColor.set($event)"
+                  class="flex-1"
+                />
+                <input
+                  type="color"
+                  [value]="
+                    demoRippleCustomColor().startsWith('#') ? demoRippleCustomColor() : '#8000ff'
+                  "
+                  (input)="demoRippleCustomColor.set($any($event.target).value)"
+                  class="w-10 h-[42px] p-1 rounded-xl border border-slate-200/40 dark:border-slate-800/40 cursor-pointer bg-slate-100 dark:bg-slate-950/40"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="form-field">
+                <div class="flex justify-between items-center">
+                  <label class="form-label !mb-0">{{ 'cards.ripple.duration' | translate }}</label>
+                  <span class="text-xs font-mono font-bold text-primary"
+                    >{{ demoRippleDuration() }}ms</span
+                  >
+                </div>
+                <app-custom-slider
+                  [min]="200"
+                  [max]="2000"
+                  [step]="50"
+                  [ngModel]="demoRippleDuration()"
+                  (ngModelChange)="demoRippleDuration.set($event)"
+                />
+              </div>
+
+              <div class="form-field">
+                <div class="flex justify-between items-center">
+                  <label class="form-label !mb-0">{{ 'cards.ripple.opacity' | translate }}</label>
+                  <span class="text-xs font-mono font-bold text-primary">{{
+                    demoRippleOpacity()
+                  }}</span>
+                </div>
+                <app-custom-slider
+                  [min]="0.1"
+                  [max]="1"
+                  [step]="0.05"
+                  [ngModel]="demoRippleOpacity()"
+                  (ngModelChange)="demoRippleOpacity.set($event)"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-field border-t border-slate-100 dark:border-slate-800/40 pt-4">
+            <label>{{ 'cards.ripple.apply_button_icon' | translate }}</label>
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                app-button
+                variant="primary"
+                appRipple
+                [appRippleCentered]="demoRippleCentered()"
+                [appRippleDisabled]="demoRippleDisabled()"
+                [appRippleUnbounded]="demoRippleUnbounded()"
+                [appRippleColor]="demoRippleCustomColor() || demoRippleColor()"
+                [appRippleDuration]="demoRippleDuration()"
+                [appRippleOpacity]="demoRippleOpacity()"
+                class="relative"
+              >
+                {{ 'showcase.primary_button' | translate }}
+              </button>
+              <button
+                app-button
+                variant="secondary"
+                appRipple
+                [appRippleCentered]="demoRippleCentered()"
+                [appRippleDisabled]="demoRippleDisabled()"
+                [appRippleUnbounded]="demoRippleUnbounded()"
+                [appRippleColor]="demoRippleCustomColor() || '#ffffff'"
+                [appRippleDuration]="demoRippleDuration()"
+                [appRippleOpacity]="demoRippleOpacity()"
+                class="relative"
+              >
+                {{ 'showcase.secondary_white_ripple' | translate }}
+              </button>
+              <button
+                appRipple
+                [appRippleCentered]="true"
+                [appRippleDisabled]="demoRippleDisabled()"
+                [appRippleUnbounded]="false"
+                [appRippleColor]="demoRippleCustomColor() || demoRippleColor()"
+                [appRippleDuration]="demoRippleDuration()"
+                [appRippleOpacity]="demoRippleOpacity()"
+                class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/50 dark:border-slate-700/50 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-primary cursor-pointer relative"
+              >
+                <app-icon name="bolt" class="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="sparkles" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'showcase.custom_aura' | translate }}
+        </h4>
+
+        <div class="space-y-6">
+          <div
+            class="flex justify-center items-center py-6 bg-slate-100/50 dark:bg-slate-950/20 rounded-[15px] border border-slate-200/20 dark:border-slate-800/20"
+          >
+            <app-aura
+              [variant]="demoAuraVariant()"
+              [size]="demoAuraSize()"
+              [glow]="demoAuraGlow()"
+              [paused]="demoAuraPaused()"
+              [speed]="demoAuraSpeed()"
+              [radius]="demoAuraRadius()"
+            >
+              <div
+                class="bg-white dark:bg-slate-900 px-8 py-6 rounded-[inherit] border border-slate-200/50 dark:border-slate-800/50 flex flex-col items-center justify-center text-center max-w-sm select-none"
+              >
+                <app-icon name="bolt" class="w-8 h-8 text-primary mb-3 animate-pulse" />
+                <span class="text-sm font-extrabold text-slate-800 dark:text-white">{{
+                  'cards.aura.wrapper_active' | translate
+                }}</span>
+                <span class="text-xs text-slate-400 dark:text-slate-500 mt-1">{{
+                  'cards.aura.glow_border_effect' | translate
+                }}</span>
+              </div>
+            </app-aura>
+          </div>
+
+          <div class="space-y-4">
+            <div class="form-field">
+              <label>{{ 'cards.aura.variant_type' | translate }}</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4 gap-2">
+                <button
+                  app-button
+                  variant="cancel"
+                  size="sm"
+                  [class.ring-2]="demoAuraVariant() === 'dual'"
+                  [class.ring-primary]="demoAuraVariant() === 'dual'"
+                  (click)="demoAuraVariant.set('dual')"
+                  class="!px-2 !py-2 text-xs font-bold justify-center"
+                >
+                  {{ 'showcase.dual_accent' | translate }}
+                </button>
+                <button
+                  app-button
+                  variant="cancel"
+                  size="sm"
+                  [class.ring-2]="demoAuraVariant() === 'primary'"
+                  [class.ring-primary]="demoAuraVariant() === 'primary'"
+                  (click)="demoAuraVariant.set('primary')"
+                  class="!px-2 !py-2 text-xs font-bold text-primary justify-center"
+                >
+                  {{ 'showcase.primary' | translate }}
+                </button>
+                <button
+                  app-button
+                  variant="cancel"
+                  size="sm"
+                  [class.ring-2]="demoAuraVariant() === 'secondary'"
+                  [class.ring-secondary]="demoAuraVariant() === 'secondary'"
+                  (click)="demoAuraVariant.set('secondary')"
+                  class="!px-2 !py-2 text-xs font-bold text-secondary justify-center"
+                >
+                  {{ 'showcase.secondary' | translate }}
+                </button>
+                <button
+                  app-button
+                  variant="cancel"
+                  size="sm"
+                  [class.ring-2]="demoAuraVariant() === 'rainbow'"
+                  [class.ring-red-500]="demoAuraVariant() === 'rainbow'"
+                  (click)="demoAuraVariant.set('rainbow')"
+                  class="!px-2 !py-2 text-xs font-bold text-transparent bg-gradient-to-r from-red-500 via-green-500 to-blue-500 bg-clip-text justify-center"
+                >
+                  {{ 'showcase.rainbow' | translate }}
+                </button>
+                <button
+                  app-button
+                  variant="cancel"
+                  size="sm"
+                  [class.ring-2]="demoAuraVariant() === 'holo'"
+                  [class.ring-indigo-400]="demoAuraVariant() === 'holo'"
+                  (click)="demoAuraVariant.set('holo')"
+                  class="!px-2 !py-2 text-xs font-bold text-indigo-400 justify-center"
+                >
+                  {{ 'showcase.holographic' | translate }}
+                </button>
+                <button
+                  app-button
+                  variant="cancel"
+                  size="sm"
+                  [class.ring-2]="demoAuraVariant() === 'gold'"
+                  [class.ring-yellow-500]="demoAuraVariant() === 'gold'"
+                  (click)="demoAuraVariant.set('gold')"
+                  class="!px-2 !py-2 text-xs font-bold text-yellow-500 justify-center"
+                >
+                  {{ 'showcase.gold_metallic' | translate }}
+                </button>
+                <button
+                  app-button
+                  variant="cancel"
+                  size="sm"
+                  [class.ring-2]="demoAuraVariant() === 'silver'"
+                  [class.ring-slate-400]="demoAuraVariant() === 'silver'"
+                  (click)="demoAuraVariant.set('silver')"
+                  class="!px-2 !py-2 text-xs font-bold text-slate-400 justify-center"
+                >
+                  {{ 'showcase.silver_metallic' | translate }}
+                </button>
+                <button
+                  app-button
+                  variant="cancel"
+                  size="sm"
+                  [class.ring-2]="demoAuraVariant() === 'glow'"
+                  [class.ring-emerald-500]="demoAuraVariant() === 'glow'"
+                  (click)="demoAuraVariant.set('glow')"
+                  class="!px-2 !py-2 text-xs font-bold text-emerald-500 justify-center"
+                >
+                  {{ 'showcase.static_glow' | translate }}
+                </button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label>{{ 'cards.aura.glow_size' | translate }}</label>
+              <div class="grid grid-cols-5 gap-1.5 sm:gap-2">
+                @for (sz of ['xs', 'sm', 'md', 'lg', 'xl']; track sz) {
+                  <button
+                    app-button
+                    variant="cancel"
+                    size="sm"
+                    [class.ring-2]="demoAuraSize() === sz"
+                    [class.ring-primary]="demoAuraSize() === sz"
+                    (click)="demoAuraSize.set($any(sz))"
+                    class="!px-1 !py-2 text-xs font-bold uppercase justify-center"
+                  >
+                    {{ sz }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div
+              class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-100 dark:border-slate-800/40 pt-4"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{
+                  'cards.aura.glow_wide' | translate
+                }}</span>
+                <app-custom-switch
+                  [checked]="demoAuraGlow()"
+                  (checkedChange)="demoAuraGlow.set($event)"
+                />
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400">{{
+                  'cards.aura.paused' | translate
+                }}</span>
+                <app-custom-switch
+                  [checked]="demoAuraPaused()"
+                  (checkedChange)="demoAuraPaused.set($event)"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-4 border-t border-slate-100 dark:border-slate-800/40 pt-4">
+              <div class="form-field">
+                <label>{{ 'cards.aura.speed' | translate }}</label>
+                <div class="grid grid-cols-3 gap-2">
+                  @for (spd of ['2s', '4s', '8s']; track spd) {
+                    <button
+                      app-button
+                      variant="cancel"
+                      size="sm"
+                      [class.ring-2]="demoAuraSpeed() === spd"
+                      [class.ring-primary]="demoAuraSpeed() === spd"
+                      (click)="demoAuraSpeed.set(spd)"
+                      class="!px-2 !py-2 text-xs font-bold justify-center"
+                    >
+                      {{
+                        spd === '2s'
+                          ? ('tx_speed.fast' | translate) + ' (2s)'
+                          : spd === '4s'
+                            ? ('tx_speed.default' | translate) + ' (4s)'
+                            : ('cards.controls.radio_slow' | translate) + ' (8s)'
+                      }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label>{{ 'cards.aura.border_radius' | translate }}</label>
+                <div class="grid grid-cols-3 gap-2">
+                  @for (rad of ['15px', '8px', '9999px']; track rad) {
+                    <button
+                      app-button
+                      variant="cancel"
+                      size="sm"
+                      [class.ring-2]="demoAuraRadius() === rad"
+                      [class.ring-primary]="demoAuraRadius() === rad"
+                      (click)="demoAuraRadius.set(rad)"
+                      class="!px-2 !py-2 text-xs font-bold justify-center"
+                    >
+                      {{
+                        rad === '15px'
+                          ? ('tx_speed.default' | translate) + ' (15px)'
+                          : rad === '8px'
+                            ? ('showcase.radius_small' | translate)
+                            : ('showcase.radius_circle' | translate)
+                      }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="form-field border-t border-slate-100 dark:border-slate-800/40 pt-4">
+              <label>{{ 'cards.aura.practical_application' | translate }}</label>
+              <div class="flex flex-wrap items-center gap-6 justify-start py-2">
+                <app-aura variant="dual" size="xs" radius="12px">
+                  <button app-button variant="primary" size="md" class="relative">
+                    {{ 'showcase.glowing_button' | translate }}
+                  </button>
+                </app-aura>
+
+                <app-aura variant="holo" size="sm" radius="9999px">
+                  <div
+                    class="w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center font-black text-xs text-white"
+                  >
+                    W3
+                  </div>
+                </app-aura>
+
+                <app-aura variant="gold" size="xs" radius="10px">
+                  <div
+                    class="bg-slate-950 text-yellow-500 px-4 py-2 text-xs font-extrabold rounded-[inherit] tracking-widest"
+                  >
+                    VIP DAPP
+                  </div>
+                </app-aura>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div app-card class="mt-8">
+      <h4
+        class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-6 flex items-center gap-2 select-none"
+      >
+        <app-icon
+          name="tables"
+          class="w-3.5 h-3.5 text-[var(--color-primary)] animate-pulse"
+          strokeWidth="2.5"
+        />
+        {{ 'cards.table.title' | translate }}
+      </h4>
+
+      <div class="space-y-6">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div
+            class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 max-w-2xl"
+          >
+            <div class="w-full sm:w-80">
+              <app-custom-search-input
+                [placeholder]="'cards.table.search_placeholder' | translate"
+                [debounce]="200"
+                [clearable]="true"
+                [ngModel]="demoTableSearchQuery()"
+                (valueChange)="demoTableSearchQuery.set($event); demoTableCurrentPage.set(1)"
+              />
+            </div>
+            <div class="w-full sm:w-56">
+              <app-custom-select
+                [options]="tableStatusOptions()"
+                valueKey="value"
+                labelKey="label"
+                [(value)]="demoTableStatusFilter"
+                (valueChange)="demoTableCurrentPage.set(1)"
+                [placeholder]="'cards.table.filter_all' | translate"
+              />
+            </div>
+          </div>
+
+          <div
+            class="flex flex-wrap items-center gap-x-4 gap-y-2.5 bg-slate-100 dark:bg-slate-950/20 p-2.5 rounded-xl border border-slate-200/40 dark:border-slate-800/40 max-w-full"
+          >
+            <div class="flex items-center gap-2">
+              <span
+                class="text-xs font-bold text-slate-500 dark:text-slate-400 select-none whitespace-nowrap"
+                >{{ 'cards.table.sim_loading' | translate }}</span
+              >
+              <app-custom-switch
+                [checked]="demoTableLoading()"
+                (checkedChange)="demoTableLoading.set($event)"
+              />
+            </div>
+            <div class="hidden sm:block h-4 w-px bg-slate-200 dark:bg-slate-800"></div>
+            <div class="flex items-center gap-2">
+              <span
+                class="text-xs font-bold text-slate-500 dark:text-slate-400 select-none whitespace-nowrap"
+                >{{ 'cards.table.sim_empty' | translate }}</span
+              >
+              <app-custom-switch
+                [checked]="demoTableEmpty()"
+                (checkedChange)="demoTableEmpty.set($event)"
+              />
+            </div>
+            @if (
+              demoTableSearchQuery() ||
+              demoTableStatusFilter() !== 'all' ||
+              demoTableEmpty() ||
+              demoTableLoading()
+            ) {
+              <div class="hidden sm:block h-4 w-px bg-slate-200 dark:bg-slate-800"></div>
+              <button
+                (click)="resetTableFilters()"
+                class="px-2.5 py-1 rounded-lg border border-[var(--color-primary)]/30 hover:border-[var(--color-primary)]/50 bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/15 text-[var(--color-primary)] transition-[background-color,box-shadow] duration-150 text-xs font-bold flex items-center gap-1 cursor-pointer shadow-xs"
+              >
+                <app-icon name="close" class="w-3 h-3" />
+                {{ 'showcase.reset' | translate }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <app-table
+          [columns]="demoTableColumns()"
+          [data]="paginatedTransactions()"
+          [loading]="demoTableLoading()"
+          [emptyText]="
+            (demoTableEmpty() ? 'showcase.table_empty_simulated' : 'showcase.table_empty_filtered')
+              | translate
+          "
+          [emptyIcon]="demoTableEmpty() ? 'warning' : 'search'"
+          [hoverable]="true"
+          [localSort]="false"
+          [sortKey]="demoTableSortKey()"
+          [sortDirection]="demoTableSortDirection()"
+          (sortChange)="onSortChange($event)"
+        >
+          <ng-template appTableCell="txHash" let-value>
+            <div class="flex items-center gap-2 font-mono">
+              <app-icon name="link-chain" class="w-3.5 h-3.5 text-slate-400 dark:text-slate-600" />
+              <a
+                [href]="'https://arbiscan.io/tx/' + value"
+                target="_blank"
+                class="text-[var(--color-primary)] hover:underline hover:opacity-90 font-bold transition-[opacity] duration-150 cursor-pointer"
+              >
+                {{ value.substring(0, 6) }}...{{ value.substring(value.length - 4) }}
+              </a>
+            </div>
+          </ng-template>
+
+          <ng-template appTableCell="method" let-value>
+            <span
+              class="px-2.5 py-1 rounded-[8px] bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-600 dark:text-slate-300 border border-slate-200/30 dark:border-slate-700/30"
+            >
+              {{ value }}
+            </span>
+          </ng-template>
+
+          <ng-template appTableCell="block" let-value>
+            <span class="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
+              #{{ value }}
+            </span>
+          </ng-template>
+
+          <ng-template appTableCell="from" let-value>
+            <span
+              class="font-mono text-xs text-slate-500 dark:text-slate-500 cursor-help"
+              [title]="value"
+            >
+              {{ value.substring(0, 6) }}...{{ value.substring(value.length - 4) }}
+            </span>
+          </ng-template>
+
+          <ng-template appTableCell="to" let-value>
+            <span
+              class="font-mono text-xs text-slate-500 dark:text-slate-500 cursor-help"
+              [title]="value"
+            >
+              {{ value.substring(0, 6) }}...{{ value.substring(value.length - 4) }}
+            </span>
+          </ng-template>
+
+          <ng-template appTableCell="value" let-value>
+            <span class="font-black text-slate-800 dark:text-white">
+              {{ value }}
+            </span>
+          </ng-template>
+
+          <ng-template appTableCell="status" let-value>
+            @if (value === 'success') {
+              <app-badge variant="success" rounded="full" size="sm">{{
+                'cards.table.status_success' | translate
+              }}</app-badge>
+            } @else if (value === 'pending') {
+              <app-badge variant="warning" rounded="full" size="sm" [pulse]="true">{{
+                'cards.table.status_pending' | translate
+              }}</app-badge>
+            } @else {
+              <app-badge variant="danger" rounded="full" size="sm">{{
+                'cards.table.status_failed' | translate
+              }}</app-badge>
+            }
+          </ng-template>
+        </app-table>
+
+        @if (!demoTableLoading() && filteredTransactions().length > 0) {
+          <div class="mt-2">
+            <app-pagination
+              [currentPage]="demoTableCurrentPage()"
+              [totalPages]="demoTableTotalPages()"
+              [totalItems]="demoTableTotalItems()"
+              [itemsPerPage]="demoTableItemsPerPage"
+              [itemName]="'pagination_ui.records' | translate"
+              (pageChange)="onPageChange($event)"
+            />
+          </div>
+        }
+      </div>
+
+      <div app-card class="mt-8">
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="code" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'cards.code_block.title' | translate }}
+        </h4>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{
+                'cards.code_block.demo1_title' | translate
+              }}</span>
+              <app-badge variant="primary" rounded="full" size="sm">{{
+                'showcase.typescript_badge' | translate
+              }}</app-badge>
+            </div>
+            <app-code-block
+              [code]="demoSingleCode"
+              language="typescript"
+              fileName="web3-connect.component.ts"
+              [highlightLines]="[3, 8]"
+            ></app-code-block>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{
+                'cards.code_block.demo2_title' | translate
+              }}</span>
+              <app-badge variant="secondary" rounded="full" size="sm">{{
+                'showcase.multi_tab' | translate
+              }}</app-badge>
+            </div>
+            <app-code-block [files]="demoMultiCodeFiles"></app-code-block>
+          </div>
+
+          <div class="col-span-full space-y-3 pt-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{
+                'cards.code_block.demo3_title' | translate
+              }}</span>
+              <app-badge variant="neutral" rounded="full" size="sm">{{
+                'showcase.collapsible' | translate
+              }}</app-badge>
+            </div>
+            <app-code-block
+              [code]="demoCollapsibleCode"
+              language="typescript"
+              fileName="web3-config.ts"
+              [collapsible]="true"
+              maxHeight="400px"
+            ></app-code-block>
+          </div>
+        </div>
+      </div>
+
+      <div app-card class="mt-8">
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="cloud-upload" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'cards.file_upload.card_title' | translate }}
+        </h4>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{
+                'cards.file_upload.demo1_title' | translate
+              }}</span>
+              <app-badge variant="primary" rounded="full" size="sm" class="shrink-0">{{
+                'cards.file_upload.badge_sql' | translate
+              }}</app-badge>
+            </div>
+            <app-file-upload
+              variant="horizontal"
+              [title]="'cards.file_upload.demo1_field_title' | translate"
+              [subtitle]="'cards.file_upload.demo1_field_desc' | translate"
+              [buttonText]="'cards.file_upload.select_btn' | translate"
+              icon="upload"
+              accept=".sql"
+              [maxSizeMB]="100"
+              [multiple]="false"
+              (filesChange)="demoFileUploadSingle.set($event)"
+            ></app-file-upload>
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{
+                'cards.file_upload.demo2_title' | translate
+              }}</span>
+              <app-badge variant="secondary" rounded="full" size="sm" class="shrink-0">{{
+                'cards.file_upload.badge_max_20mb' | translate
+              }}</app-badge>
+            </div>
+            <app-file-upload
+              variant="horizontal"
+              [title]="'cards.file_upload.demo2_field_title' | translate"
+              [subtitle]="'cards.file_upload.demo2_field_desc' | translate"
+              [buttonText]="'cards.file_upload.browse_btn' | translate"
+              icon="file-text"
+              accept="image/*, application/pdf, .zip, .json, .ts, .txt"
+              [multiple]="true"
+              [maxSizeMB]="20"
+              [maxFiles]="5"
+              (filesChange)="demoFileUploadMulti.set($event)"
+            ></app-file-upload>
+          </div>
+
+          <div class="col-span-full grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+            <div class="md:col-span-2 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{
+                  'cards.file_upload.demo3_title' | translate
+                }}</span>
+                <app-badge variant="info" rounded="full" size="sm" class="shrink-0">{{
+                  'showcase.dropzone_mode' | translate
+                }}</app-badge>
+              </div>
+              <app-file-upload
+                variant="dropzone"
+                [title]="'cards.file_upload.demo3_field_title' | translate"
+                [subtitle]="'cards.file_upload.demo3_field_desc' | translate"
+                [buttonText]="'cards.file_upload.select_image' | translate"
+                accept="image/*"
+                [multiple]="true"
+                [maxSizeMB]="5"
+              ></app-file-upload>
+            </div>
+
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-300">{{
+                  'cards.file_upload.demo4_title' | translate
+                }}</span>
+                <app-badge variant="neutral" rounded="full" size="sm" class="shrink-0">{{
+                  'showcase.avatar_mode' | translate
+                }}</app-badge>
+              </div>
+              <app-file-upload
+                variant="avatar"
+                [title]="'cards.file_upload.avatar_title' | translate"
+                [subtitle]="'cards.file_upload.avatar_desc' | translate"
+                accept="image/*"
+                [multiple]="false"
+                [maxSizeMB]="3"
+                (filesChange)="demoFileUploadAvatar.set($event)"
+              ></app-file-upload>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div app-card class="mt-8">
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2"
+        >
+          <app-icon name="lock" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'cards.input_otp.card_title' | translate }}
+        </h4>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div
+            class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                  'cards.input_otp.demo1_title' | translate
+                }}</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                  'cards.input_otp.demo1_desc' | translate
+                }}</span>
+              </div>
+              <app-badge variant="primary" rounded="full" size="sm" class="shrink-0">{{
+                'showcase.standard_grouping' | translate
+              }}</app-badge>
+            </div>
+
+            <div class="flex flex-col items-start gap-3 pt-1">
+              <app-input-otp
+                [ngModel]="demoOtpStandard()"
+                (ngModelChange)="demoOtpStandard.set($event)"
+                [length]="6"
+                [groupSize]="3"
+                type="numeric"
+                size="md"
+                placeholder="•"
+              ></app-input-otp>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 w-full pt-1">
+                <span class="text-xs font-mono text-slate-500">
+                  {{ 'cards.input_otp.input_val' | translate }}:
+                  <strong class="text-[var(--color-primary)] font-bold">{{
+                    demoOtpStandard() || ('cards.input_otp.empty_val' | translate)
+                  }}</strong>
+                </span>
+
+                <button
+                  app-button
+                  variant="secondary"
+                  size="sm"
+                  (click)="resendOtpDemo()"
+                  class="text-xs"
+                >
+                  <app-icon name="refresh" class="w-3 h-3 mr-1" />
+                  {{ 'cards.input_otp.resend_code' | translate }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                  'cards.input_otp.demo2_title' | translate
+                }}</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                  'cards.input_otp.demo2_desc' | translate
+                }}</span>
+              </div>
+              <app-badge variant="secondary" rounded="full" size="sm" class="shrink-0">{{
+                'showcase.pin_mask' | translate
+              }}</app-badge>
+            </div>
+
+            <div class="flex flex-col items-start gap-3 pt-1">
+              <app-input-otp
+                [ngModel]="demoOtpPin()"
+                (ngModelChange)="demoOtpPin.set($event)"
+                [length]="4"
+                [groupSize]="0"
+                [mask]="!demoOtpMaskToggle()"
+                type="numeric"
+                size="lg"
+              ></app-input-otp>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 w-full pt-1">
+                <span class="text-xs font-mono text-slate-500">
+                  {{ 'showcase.pin_label' | translate }}
+                  <strong class="text-emerald-600 dark:text-emerald-400 font-bold">{{
+                    demoOtpMaskToggle() ? demoOtpPin() : '••••'
+                  }}</strong>
+                </span>
+
+                <button
+                  app-button
+                  variant="secondary"
+                  size="sm"
+                  (click)="demoOtpMaskToggle.set(!demoOtpMaskToggle())"
+                >
+                  {{
+                    demoOtpMaskToggle()
+                      ? ('cards.input_otp.hide_pin' | translate)
+                      : ('cards.input_otp.show_pin' | translate)
+                  }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                  'cards.input_otp.demo3_title' | translate
+                }}</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                  'cards.input_otp.demo3_desc' | translate
+                }}</span>
+              </div>
+              <app-badge variant="info" rounded="full" size="sm" class="shrink-0">{{
+                'showcase.alphanumeric' | translate
+              }}</app-badge>
+            </div>
+
+            <div class="flex flex-col items-start gap-3 pt-1">
+              <app-input-otp
+                [ngModel]="demoOtpAlpha()"
+                (ngModelChange)="demoOtpAlpha.set($event)"
+                [length]="6"
+                [groupSize]="3"
+                type="alphanumeric"
+                size="md"
+              ></app-input-otp>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 w-full pt-1">
+                <span class="text-xs font-mono text-slate-500">
+                  {{ 'showcase.referral_code_label' | translate }}
+                  <strong class="text-sky-600 dark:text-sky-400 font-bold">{{
+                    demoOtpAlpha() || ('cards.input_otp.empty_val' | translate)
+                  }}</strong>
+                </span>
+
+                <span class="text-[11px] text-slate-400">{{
+                  'cards.input_otp.paste_support' | translate
+                }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                  'cards.input_otp.invalid_title' | translate
+                }}</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                  'cards.input_otp.invalid_desc' | translate
+                }}</span>
+              </div>
+              <app-badge variant="danger" rounded="full" size="sm" class="shrink-0">{{
+                'showcase.invalid_disabled' | translate
+              }}</app-badge>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div class="space-y-1.5">
+                <span class="text-[11px] font-semibold text-rose-500 block">{{
+                  'cards.input_otp.incorrect_code' | translate
+                }}</span>
+                <app-input-otp
+                  [ngModel]="demoOtpError()"
+                  (ngModelChange)="demoOtpError.set($event)"
+                  [length]="4"
+                  [groupSize]="0"
+                  [invalid]="true"
+                  size="sm"
+                ></app-input-otp>
+              </div>
+
+              <div class="space-y-1.5">
+                <span class="text-[11px] font-semibold text-slate-400 block">{{
+                  'cards.input_otp.disabled_label' | translate
+                }}</span>
+                <app-input-otp
+                  [ngModel]="demoOtpDisabled()"
+                  [length]="6"
+                  [groupSize]="3"
+                  [disabled]="true"
+                  size="sm"
+                ></app-input-otp>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div app-card class="mt-8">
+        <div class="space-y-6">
+          <div
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800/80"
+          >
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+                  {{ 'cards.dropdown.card_title' | translate }}
+                </h3>
+                <app-badge variant="primary" rounded="full" size="sm" class="shrink-0">{{
+                  'showcase.dropdown_style' | translate
+                }}</app-badge>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {{ 'cards.dropdown.card_desc' | translate }}
+              </p>
+            </div>
+
+            <div
+              class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/60 dark:border-purple-800/50 shrink-0"
+            >
+              <app-icon name="info" class="w-4 h-4 text-purple-500 shrink-0"></app-icon>
+              <span class="text-xs font-semibold text-purple-700 dark:text-purple-300">
+                {{ demoDropdownLastAction() }}
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div
+              class="space-y-3 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.dropdown.demo1_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.dropdown.demo1_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="success" rounded="full" size="sm" class="shrink-0">{{
+                  'showcase.profile_menu' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <app-dropdown-menu
+                  [header]="demoProfileHeader()"
+                  [items]="demoProfileMenuItems()"
+                  [triggerText]="demoProfileHeader().title"
+                  triggerVariant="outline"
+                  triggerSize="md"
+                  width="w-64"
+                  placement="bottom-left"
+                  (itemClick)="onDropdownSelect($event)"
+                ></app-dropdown-menu>
+
+                <app-dropdown-menu
+                  [header]="demoProfileHeader()"
+                  [items]="demoProfileMenuItems()"
+                  triggerVariant="avatar"
+                  avatarUrl="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
+                  width="w-64"
+                  placement="bottom-left"
+                  (itemClick)="onDropdownSelect($event)"
+                ></app-dropdown-menu>
+              </div>
+            </div>
+
+            <div
+              class="space-y-3 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.dropdown.demo2_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.dropdown.demo2_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="info" rounded="full" size="sm" class="shrink-0">{{
+                  'showcase.config_items' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <app-dropdown-menu
+                  [items]="demoDisplayMenuItems()"
+                  [triggerText]="'cards.dropdown.customize_ui' | translate"
+                  leadingIcon="filter"
+                  triggerVariant="secondary"
+                  triggerSize="md"
+                  width="w-64"
+                  activeRadioValue="grid"
+                  [closeOnSelect]="false"
+                  placement="bottom-left"
+                ></app-dropdown-menu>
+              </div>
+            </div>
+
+            <div
+              class="space-y-3 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.dropdown.demo3_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.dropdown.demo3_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="warning" rounded="full" size="sm" class="shrink-0">{{
+                  'showcase.nested_submenu' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <app-dropdown-menu
+                  [items]="demoWeb3ActionItems()"
+                  [triggerText]="'cards.dropdown.web3_actions' | translate"
+                  leadingIcon="bolt"
+                  triggerVariant="primary"
+                  triggerSize="md"
+                  width="w-60"
+                  placement="bottom-left"
+                  (itemClick)="onDropdownSelect($event)"
+                ></app-dropdown-menu>
+              </div>
+            </div>
+
+            <div
+              class="space-y-3 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.dropdown.demo4_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.dropdown.demo4_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="primary" rounded="full" size="sm" class="shrink-0">{{
+                  'showcase.icon_placements' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <app-dropdown-menu
+                  [items]="demoWeb3ActionItems()"
+                  triggerIcon="dots-vertical"
+                  triggerVariant="icon"
+                  triggerSize="md"
+                  width="w-56"
+                  placement="bottom-right"
+                  (itemClick)="onDropdownSelect($event)"
+                ></app-dropdown-menu>
+
+                <app-dropdown-menu
+                  [items]="demoProfileMenuItems()"
+                  [triggerText]="'cards.dropdown.ghost_btn' | translate"
+                  triggerIcon="chevron-down"
+                  triggerVariant="ghost"
+                  triggerSize="md"
+                  width="w-56"
+                  placement="bottom-left"
+                  (itemClick)="onDropdownSelect($event)"
+                ></app-dropdown-menu>
+
+                <app-dropdown-menu
+                  [items]="demoWeb3ActionItems()"
+                  [customTrigger]="true"
+                  width="w-60"
+                  placement="bottom-right"
+                  (itemClick)="onDropdownSelect($event)"
+                >
+                  <div
+                    dropdown-trigger
+                    class="px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md hover:opacity-90"
+                  >
+                    <app-icon name="sparkles" class="w-3.5 h-3.5"></app-icon>
+                    <span>{{ 'showcase.custom_trigger' | translate }}</span>
+                  </div>
+                </app-dropdown-menu>
+              </div>
+            </div>
+
+            <div
+              class="space-y-3 p-2.5 sm:p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 col-span-1 lg:col-span-2"
+            >
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                <div class="space-y-1 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                      'showcase.voice_demo_title' | translate
+                    }}</span>
+                    <span
+                      class="px-2 py-0.5 text-[10px] font-black rounded-full bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-300 border border-teal-200/60 dark:border-teal-800/60 animate-pulse shrink-0"
+                      >{{ 'showcase.morphing_animation' | translate }}</span
+                    >
+                  </div>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 block leading-snug">{{
+                    'cards.voice_chat.morphing_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge
+                  variant="success"
+                  rounded="full"
+                  size="sm"
+                  class="shrink-0 self-start sm:self-auto"
+                  >{{ 'showcase.voice_exact' | translate }}</app-badge
+                >
+              </div>
+
+              <div class="flex flex-col items-center justify-center py-6">
+                <app-voice-chat></app-voice-chat>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div app-card class="mt-8">
+        <div class="space-y-6">
+          <div
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200/80 dark:border-slate-800/80"
+          >
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">
+                  {{ 'cards.progress.card_title' | translate }}
+                </h3>
+                <app-badge variant="primary" rounded="full" size="sm" class="shrink-0">{{
+                  'showcase.progress_style' | translate
+                }}</app-badge>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {{ 'cards.progress.card_desc' | translate }}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button app-button variant="secondary" size="sm" (click)="adjustProgress(-10)">
+                <app-icon name="minus" class="w-3.5 h-3.5 mr-1" />
+                -10%
+              </button>
+              <button app-button variant="primary" size="sm" (click)="adjustProgress(10)">
+                <app-icon name="plus" class="w-3.5 h-3.5 mr-1" />
+                +10%
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div
+              class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+            >
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.progress.demo1_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.progress.demo1_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="primary" rounded="full" size="sm">{{
+                  'showcase.five_sizes' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="space-y-3 pt-1">
+                <app-progress
+                  [label]="'showcase.size_xs' | translate"
+                  [value]="25"
+                  size="xs"
+                  [showValue]="true"
+                />
+                <app-progress
+                  [label]="'showcase.size_sm' | translate"
+                  [value]="45"
+                  size="sm"
+                  [showValue]="true"
+                />
+                <app-progress
+                  [label]="'showcase.size_md' | translate"
+                  [value]="65"
+                  size="md"
+                  [showValue]="true"
+                />
+                <app-progress
+                  [label]="'showcase.size_lg' | translate"
+                  [value]="80"
+                  size="lg"
+                  [showValue]="true"
+                  valuePosition="inside"
+                />
+                <app-progress
+                  [label]="'showcase.size_xl' | translate"
+                  [value]="95"
+                  size="xl"
+                  [showValue]="true"
+                  valuePosition="inside"
+                />
+              </div>
+            </div>
+
+            <div
+              class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+            >
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.progress.demo2_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.progress.demo2_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="info" rounded="full" size="sm">{{
+                  'showcase.variants' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="space-y-3.5 pt-1">
+                <app-progress
+                  [label]="'showcase.progress_primary' | translate"
+                  [value]="75"
+                  variant="primary"
+                  size="sm"
+                  [showValue]="true"
+                />
+                <app-progress
+                  [label]="'showcase.progress_success' | translate"
+                  [value]="100"
+                  variant="success"
+                  size="sm"
+                  [showValue]="true"
+                />
+                <app-progress
+                  [label]="'showcase.progress_warning' | translate"
+                  [value]="55"
+                  variant="warning"
+                  size="sm"
+                  [showValue]="true"
+                />
+                <app-progress
+                  [label]="'showcase.progress_danger' | translate"
+                  [value]="30"
+                  variant="danger"
+                  size="sm"
+                  [showValue]="true"
+                />
+                <app-progress
+                  [label]="'showcase.progress_info' | translate"
+                  [value]="85"
+                  variant="info"
+                  size="sm"
+                  [showValue]="true"
+                />
+                <app-progress
+                  [label]="'showcase.progress_gradient' | translate"
+                  [value]="90"
+                  variant="gradient"
+                  size="md"
+                  [showValue]="true"
+                />
+              </div>
+            </div>
+
+            <div
+              class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+            >
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.progress.demo3_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.progress.demo3_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="warning" rounded="full" size="sm">{{
+                  'showcase.animations' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="space-y-4 pt-1">
+                <app-progress
+                  [label]="'showcase.striped_static' | translate"
+                  [value]="60"
+                  variant="primary"
+                  size="md"
+                  [striped]="true"
+                  [showValue]="true"
+                />
+
+                <app-progress
+                  [label]="'cards.progress.striped_animated' | translate"
+                  [value]="78"
+                  variant="info"
+                  size="lg"
+                  [striped]="true"
+                  [animated]="true"
+                  [showValue]="true"
+                  valuePosition="inside"
+                />
+
+                <app-progress
+                  [label]="'cards.progress.indeterminate' | translate"
+                  [indeterminate]="true"
+                  variant="gradient"
+                  size="md"
+                />
+              </div>
+            </div>
+
+            <div
+              class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60"
+            >
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.progress.demo4_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.progress.demo4_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="success" rounded="full" size="sm">{{
+                  'showcase.steps_segments' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="space-y-4 pt-1">
+                <app-progress
+                  [label]="'cards.progress.step_workflow' | translate"
+                  [value]="75"
+                  [steps]="4"
+                  variant="primary"
+                  size="md"
+                  [showValue]="true"
+                />
+
+                <div class="space-y-2">
+                  <app-progress
+                    [label]="'cards.progress.storage_allocation' | translate"
+                    [segments]="demoProgressSegments()"
+                    size="lg"
+                  />
+                  <div
+                    class="flex items-center justify-between flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1"
+                  >
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span>
+                      <span>{{ 'showcase.dapps_segment' | translate }}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                      <span>{{ 'showcase.tokens_segment' | translate }}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>
+                      <span>{{ 'showcase.nfts_segment' | translate }}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span
+                        class="w-2.5 h-2.5 rounded-full bg-slate-300 dark:bg-slate-700 inline-block"
+                      ></span>
+                      <span>{{ 'cards.progress.empty_label' | translate }} (20%)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 col-span-1"
+            >
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.progress.demo5_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.progress.demo5_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="secondary" rounded="full" size="sm">{{
+                  'showcase.interactive' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="space-y-4 pt-1">
+                <app-progress
+                  [label]="'cards.progress.loading_state' | translate"
+                  [value]="demoProgressValue()"
+                  variant="primary"
+                  size="lg"
+                  [striped]="true"
+                  [animated]="demoProgressValue() < 100"
+                  [showValue]="true"
+                  valuePosition="right"
+                />
+
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs text-slate-500">
+                    <span>{{ 'cards.progress.adjust_value' | translate }}:</span>
+                    <strong class="font-mono text-purple-600 dark:text-purple-400"
+                      >{{ demoProgressValue() }}%</strong
+                    >
+                  </div>
+                  <app-custom-slider
+                    [min]="0"
+                    [max]="100"
+                    [step]="1"
+                    [ngModel]="demoProgressValue()"
+                    (ngModelChange)="demoProgressValue.set($event)"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="space-y-4 p-4 rounded-xl bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 col-span-1"
+            >
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block">{{
+                    'cards.progress.demo6_title' | translate
+                  }}</span>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">{{
+                    'cards.progress.demo6_desc' | translate
+                  }}</span>
+                </div>
+                <app-badge variant="ultra" rounded="full" size="sm">{{
+                  'showcase.svg_gauges' | translate
+                }}</app-badge>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4 items-center justify-items-center pt-2">
+                <app-progress
+                  type="circle"
+                  [value]="demoProgressValue()"
+                  variant="primary"
+                  size="md"
+                  [label]="'cards.progress.circle_label' | translate"
+                  [showValue]="true"
+                />
+
+                <app-progress
+                  type="semicircle"
+                  [value]="demoProgressValue()"
+                  variant="success"
+                  size="md"
+                  [label]="'cards.progress.semicircle_label' | translate"
+                  [showValue]="true"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6">
+      <div app-card class="lg:col-span-2 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/60 pb-4">
+          <div>
+            <h4
+              class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+            >
+              <app-icon name="sparkles" class="w-3.5 h-3.5 text-primary" />
+              {{ 'cards.modal_demo.title' | translate }}
+            </h4>
+            <p class="text-xs text-slate-400 dark:text-slate-500">
+              {{ 'cards.modal_demo.subtitle' | translate }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <app-badge variant="primary">ModalService</app-badge>
+            <app-badge variant="secondary">Glassmorphism</app-badge>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-slate-100/60 dark:bg-slate-950/40 border border-slate-200/50 dark:border-slate-800/50 flex flex-col justify-between space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
+                <h5 class="text-sm font-black text-slate-800 dark:text-slate-100">
+                  {{ 'cards.modal_demo.card_delete_title' | translate }}
+                </h5>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-semibold">
+                {{ 'delete_modal.default_subtitle' | translate }}
+              </p>
+            </div>
+            <button
+              app-button
+              variant="danger"
+              size="md"
+              (click)="openDeleteConfirmModal()"
+              class="w-full !px-3 shadow-md shadow-rose-500/10 min-w-0"
+            >
+              <app-icon name="trash" class="w-4 h-4 shrink-0" strokeWidth="2" />
+              <span class="truncate">{{ 'cards.modal_demo.open_delete_btn' | translate }}</span>
+            </button>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-100/60 dark:bg-slate-950/40 border border-slate-200/50 dark:border-slate-800/50 flex flex-col justify-between space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-primary shrink-0"></span>
+                <h5 class="text-sm font-black text-slate-800 dark:text-slate-100">
+                  {{ 'cards.modal_demo.card_form_title' | translate }}
+                </h5>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-semibold">
+                {{ 'modal_demo.desc' | translate }}
+              </p>
+            </div>
+            <button
+              app-button
+              variant="primary"
+              size="md"
+              (click)="openDemoModal()"
+              class="w-full !px-3 shadow-md min-w-0"
+            >
+              <app-icon name="bolt-solid" class="w-4 h-4 shrink-0" />
+              <span class="truncate">{{ 'cards.modal_demo.open_form_btn' | translate }}</span>
+            </button>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-100/60 dark:bg-slate-950/40 border border-slate-200/50 dark:border-slate-800/50 flex flex-col justify-between space-y-4 sm:col-span-2 xl:col-span-1">
+            <div class="space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+                <h5 class="text-sm font-black text-slate-800 dark:text-slate-100">
+                  {{ 'cards.modal_demo.card_confirm_title' | translate }}
+                </h5>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-semibold">
+                {{ 'showcase.confirm_modal_desc' | translate }}
+              </p>
+            </div>
+            <button
+              app-button
+              variant="cancel"
+              size="md"
+              (click)="openQuickConfirmModal()"
+              class="w-full !px-3 min-w-0"
+            >
+              <app-icon name="warning" class="w-4 h-4 text-amber-500 shrink-0" strokeWidth="2.2" />
+              <span class="truncate">{{ 'cards.modal_demo.open_quick_confirm_btn' | translate }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="p-4 rounded-xl bg-slate-100/50 dark:bg-slate-950/40 border border-slate-200/40 dark:border-slate-800/40 space-y-3">
+            <div class="flex items-center justify-between">
+              <h5 class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+                <app-icon name="check-circle" class="w-3.5 h-3.5 text-primary" />
+                {{ 'cards.modal_demo.last_result_title' | translate }}
+              </h5>
+              @if (lastModalResult()) {
+                <app-badge [variant]="lastModalResult()?.status === 'confirmed' ? 'success' : 'secondary'">
+                  {{ lastModalResult()?.status | uppercase }} • {{ lastModalResult()?.timestamp }}
+                </app-badge>
+              }
+            </div>
+
+            @if (lastModalResult()) {
+              <div class="space-y-2 text-xs font-mono bg-white/70 dark:bg-slate-900/70 p-3 rounded-lg border border-slate-200/50 dark:border-slate-800/50 text-slate-700 dark:text-slate-300">
+                <div class="flex justify-between">
+                  <span class="text-slate-400 font-bold">{{ 'cards.modal_demo.modal_type' | translate }}:</span>
+                  <span class="font-bold text-primary">{{ lastModalResult()?.type }}</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400 font-bold">{{ 'cards.modal_demo.status_label' | translate }}:</span>
+                  <span [class]="lastModalResult()?.status === 'confirmed' ? 'text-emerald-500 font-bold' : 'text-slate-400 font-bold'">
+                    {{ lastModalResult()?.status === 'confirmed' ? ('cards.modal_demo.status_confirmed' | translate) : ('cards.modal_demo.status_cancelled' | translate) }}
+                  </span>
+                </div>
+                @if (lastModalResult()?.data) {
+                  <div class="pt-2 border-t border-slate-200/40 dark:border-slate-800/40">
+                    <span class="text-slate-400 font-bold block mb-1">{{ 'cards.modal_demo.payload_label' | translate }}:</span>
+                    <pre class="text-[11px] overflow-x-auto p-2 bg-slate-100 dark:bg-slate-950 rounded">{{ lastModalResult()?.data | json }}</pre>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="py-6 text-center text-xs font-semibold text-slate-400 dark:text-slate-500">
+                {{ 'cards.modal_demo.no_action_yet' | translate }}
+              </div>
+            }
+          </div>
+
+          <div class="space-y-3">
+            <div class="space-y-1">
+              <h5 class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
+                <app-icon name="code" class="w-3.5 h-3.5 text-primary" />
+                {{ 'cards.modal_demo.how_to_use_title' | translate }}
+              </h5>
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold">
+                {{ 'cards.modal_demo.how_to_use_desc' | translate }}
+              </p>
+            </div>
+            <app-code-block
+              [code]="modalStandardCodeSnippet"
+              language="typescript"
+              fileName="delete-modal-usage.ts"
+              [collapsible]="true"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div app-card class="lg:col-span-2">
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+        >
+          <app-icon name="globe" class="w-3.5 h-3.5 text-primary" />
+          {{ 'cards.lang_showcase.title' | translate }}
+        </h4>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mb-5">
+          {{ 'cards.lang_showcase.subtitle' | translate }}
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="space-y-4">
+            <div class="form-field">
+              <label>{{ 'cards.lang_showcase.select_placeholder' | translate }}</label>
+              <app-language-selector variant="full" direction="down" />
+            </div>
+
+            <div
+              class="bg-slate-100/60 dark:bg-slate-950/40 border border-slate-200/40 dark:border-slate-800/40 rounded-xl p-4 space-y-2"
+            >
+              <h5 class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-2">
+                {{ 'cards.lang_showcase.active_lang' | translate }}
+              </h5>
+              <div class="flex items-center gap-3">
+                <span class="text-sm font-extrabold text-primary">
+                  {{ translationService.getCurrentLanguageOption().nativeName }}
+                </span>
+                <app-badge variant="primary">
+                  {{ translationService.currentLang() | uppercase }}
+                </app-badge>
+              </div>
+              <div class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-2 space-y-1">
+                <div>nav.home = "{{ 'nav.home' | translate }}"</div>
+                <div>nav.about = "{{ 'nav.about' | translate }}"</div>
+                <div>nav.contact = "{{ 'nav.contact' | translate }}"</div>
+                <div>header.connect_wallet = "{{ 'header.connect_wallet' | translate }}"</div>
+                <div>common.save = "{{ 'common.save' | translate }}"</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="form-field">
+              <label>{{ 'showcase.compact_mode_header' | translate }}</label>
+              <div class="flex items-center gap-3">
+                <app-language-selector variant="compact" direction="down" />
+                <span class="text-xs text-slate-400 dark:text-slate-500 font-semibold">
+                  &larr; {{ 'language.select_language' | translate }}
+                </span>
+              </div>
+            </div>
+
+            <div
+              class="bg-gradient-to-br from-primary/5 to-secondary/5 border border-primary/10 rounded-xl p-4 space-y-3"
+            >
+              <h5
+                class="text-xs font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-2"
+              >
+                <app-icon name="code" class="w-4 h-4 text-primary" />
+                {{ 'showcase.i18n_architecture' | translate }}
+              </h5>
+              <ul class="text-xs text-slate-500 dark:text-slate-400 space-y-1.5 font-semibold">
+                <li class="flex items-center gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                  {{ 'showcase.signals_state' | translate }}
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                  {{ 'showcase.separate_translation_files' | translate }}
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
+                  TranslatePipe {{ "'key' | translate" }}
+                </li>
+                <li class="flex items-center gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
+                  {{ 'showcase.storage_persistence' | translate }}
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6">
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+        >
+          <app-icon name="user" class="w-3.5 h-3.5 text-primary" />
+          {{ 'cards.avatar.title' | translate }}
+        </h4>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mb-5">
+          {{ 'cards.avatar.subtitle' | translate }}
+        </p>
+
+        <div class="space-y-6">
+          <div class="space-y-2">
+            <label class="form-label">{{
+              'cards.avatar.single_label' | translate
+            }}</label>
+            <div class="flex flex-wrap items-center gap-3 sm:gap-4 pt-1">
+              <app-avatar size="xs" name="Satoshi Nakamoto" status="online" />
+              <app-avatar size="sm" name="Vitalik Buterin" status="busy" />
+              <app-avatar
+                size="md"
+                name="Elena Rostova"
+                status="away"
+                src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&auto=format&fit=crop&q=80"
+              />
+              <app-avatar
+                size="lg"
+                [name]="'cards.dropdown.demo_user_name' | translate"
+                status="online"
+                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
+              />
+              <app-avatar
+                size="xl"
+                name="Marcus Vance"
+                shape="square"
+                status="online"
+                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <label class="form-label">{{
+              'cards.avatar.group_label' | translate
+            }}</label>
+            <div class="flex flex-col gap-3 pt-1">
+              <app-avatar [avatars]="demoAvatarList()" [max]="4" size="md" />
+              <app-avatar [avatars]="demoAvatarList()" [max]="3" size="lg" shape="square" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+        >
+          <app-icon name="search" class="w-3.5 h-3.5 text-primary" />
+          {{ 'cards.empty_state.title' | translate }}
+        </h4>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mb-5">
+          {{ 'cards.empty_state.subtitle' | translate }}
+        </p>
+
+        <app-empty-state
+          iconName="wallet"
+          [title]="'cards.empty_state.sample_title' | translate"
+          [description]="'cards.empty_state.sample_desc' | translate"
+          [actionText]="'cards.empty_state.action_btn' | translate"
+          [secondaryActionText]="'cards.empty_state.secondary_btn' | translate"
+          size="md"
+          (action)="
+            stateService.showToast(
+              translationService.translate('cards.empty_state.action_btn'),
+              'success'
+            )
+          "
+          (secondaryAction)="
+            stateService.showToast(
+              translationService.translate('cards.empty_state.secondary_btn'),
+              'success'
+            )
+          "
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6">
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+        >
+          <app-icon name="alert" class="w-3.5 h-3.5 text-primary" />
+          {{ 'cards.alert.title' | translate }}
+        </h4>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mb-5">
+          {{ 'cards.alert.subtitle' | translate }}
+        </p>
+
+        <div class="space-y-3">
+          <app-alert
+            type="info"
+            variant="soft"
+            [title]="'cards.alert.info_title' | translate"
+            [message]="'cards.alert.info_msg' | translate"
+            [dismissible]="true"
+          />
+          <app-alert
+            type="success"
+            variant="soft"
+            [title]="'cards.alert.success_title' | translate"
+            [message]="'cards.alert.success_msg' | translate"
+            [dismissible]="true"
+          />
+          <app-alert
+            type="warning"
+            variant="bordered"
+            [title]="'cards.alert.warning_title' | translate"
+            [message]="'cards.alert.warning_msg' | translate"
+            [dismissible]="true"
+          />
+          <app-alert
+            type="error"
+            variant="soft"
+            [title]="'cards.alert.error_title' | translate"
+            [message]="'cards.alert.error_msg' | translate"
+            [dismissible]="true"
+          />
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+        >
+          <app-icon name="sidebar" class="w-3.5 h-3.5 text-primary" />
+          {{ 'cards.drawer.title' | translate }}
+        </h4>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mb-5">
+          {{ 'cards.drawer.subtitle' | translate }}
+        </p>
+
+        <div class="space-y-4">
+          <div
+            class="p-4 rounded-xl bg-slate-100/50 dark:bg-slate-950/40 border border-slate-200/40 dark:border-slate-800/40 space-y-3"
+          >
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 block">{{
+              'showcase.click_open_drawer' | translate
+            }}</span>
+            <div class="flex flex-wrap gap-2.5">
+              <button app-button variant="primary" size="md" (click)="openDemoDrawer('right')">
+                <app-icon name="chevron-right" class="w-4 h-4" />
+                {{ 'cards.drawer.btn_right' | translate }}
+              </button>
+              <button app-button variant="cancel" size="md" (click)="openDemoDrawer('left')">
+                <app-icon name="chevron-left" class="w-4 h-4" />
+                {{ 'cards.drawer.btn_left' | translate }}
+              </button>
+              <button app-button variant="cancel" size="md" (click)="openDemoDrawer('bottom')">
+                <app-icon name="chevron-down" class="w-4 h-4" />
+                {{ 'cards.drawer.btn_bottom' | translate }}
+              </button>
+            </div>
+          </div>
+
+          <div class="text-xs text-slate-400 space-y-1 font-semibold">
+            <div class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              {{ 'showcase.backdrop_overlay' | translate }}
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+              {{ 'showcase.escape_or_outside' | translate }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6">
+      <div app-card class="lg:col-span-2 overflow-hidden">
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+        >
+          <app-icon name="layers" class="w-3.5 h-3.5 text-primary" />
+          {{ 'cards.stepper.title' | translate }}
+        </h4>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mb-5">
+          {{ 'cards.stepper.subtitle' | translate }}
+        </p>
+
+        <div class="space-y-6">
+          <app-stepper
+            [steps]="demoStepperSteps()"
+            [activeIndex]="demoStepperActive()"
+            [clickable]="true"
+            (activeIndexChange)="demoStepperActive.set($event)"
+          />
+
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-200/50 dark:border-slate-800/50"
+          >
+            <button
+              app-button
+              variant="cancel"
+              size="sm"
+              class="!px-2.5 sm:!px-3 text-xs"
+              [disabled]="demoStepperActive() <= 0"
+              (click)="demoStepperActive.update((v) => Math.max(0, v - 1))"
+            >
+              &larr; {{ 'cards.stepper.prev_btn' | translate }}
+            </button>
+
+            <span class="text-[11px] sm:text-xs font-mono text-slate-400 shrink-0">
+              {{ 'showcase.active' | translate }}: {{ demoStepperActive() + 1 }}/{{
+                demoStepperSteps().length
+              }}
+            </span>
+
+            <button
+              app-button
+              variant="primary"
+              size="sm"
+              class="!px-2.5 sm:!px-3 text-xs"
+              [disabled]="demoStepperActive() >= demoStepperSteps().length - 1"
+              (click)="
+                demoStepperActive.update((v) => Math.min(demoStepperSteps().length - 1, v + 1))
+              "
+            >
+              {{ 'cards.stepper.next_btn' | translate }} &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="@container pt-6">
+      <div
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 @[560px]:grid-cols-2 @[900px]:grid-cols-3 gap-5 sm:gap-6"
+      >
+        <app-stat-card
+          [title]="'cards.stat_card.tvl_title' | translate"
+          value="$12,845,920"
+          [subtitle]="'cards.stat_card.tvl_subtitle' | translate"
+          iconName="wallet"
+          changeValue="+14.2%"
+          changeType="increase"
+          iconBgGradient="from-purple-600 to-violet-600"
+        />
+        <app-stat-card
+          [title]="'cards.stat_card.vol_title' | translate"
+          value="$3,412,050"
+          [subtitle]="'cards.stat_card.vol_subtitle' | translate"
+          iconName="trending-up"
+          changeValue="-2.4%"
+          changeType="decrease"
+          iconBgGradient="from-indigo-600 to-blue-600"
+        />
+        <app-stat-card
+          [title]="'cards.stat_card.stakers_title' | translate"
+          value="4,892 Users"
+          [subtitle]="'cards.stat_card.stakers_subtitle' | translate"
+          iconName="user"
+          changeValue="+8.7%"
+          changeType="increase"
+          iconBgGradient="from-emerald-600 to-teal-600"
+          class="sm:col-span-2 lg:col-span-1 @[560px]:col-span-2 @[900px]:col-span-1"
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6">
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+        >
+          <app-icon name="route" class="w-3.5 h-3.5 text-primary" />
+          {{ 'cards.breadcrumb.title' | translate }}
+        </h4>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mb-4">
+          {{ 'cards.breadcrumb.subtitle' | translate }}
+        </p>
+
+        <div class="space-y-4 pt-1">
+          <app-breadcrumb [items]="demoBreadcrumbItems()" separatorIcon="chevron-right" />
+          <app-breadcrumb
+            [items]="demoBreadcrumbItems()"
+            separatorIcon="slash"
+            [showHome]="false"
+          />
+        </div>
+      </div>
+
+      <div app-card>
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+        >
+          <app-icon name="minus" class="w-3.5 h-3.5 text-primary" strokeWidth="2.5" />
+          {{ 'cards.divider.title' | translate }}
+        </h4>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mb-4">
+          {{ 'cards.divider.subtitle' | translate }}
+        </p>
+
+        <div class="space-y-3">
+          <app-divider
+            [label]="'cards.divider.label_or' | translate"
+            labelAlign="center"
+            variant="solid"
+          />
+          <app-divider
+            [label]="'cards.divider.label_dashed' | translate"
+            labelAlign="left"
+            variant="dashed"
+          />
+          <app-divider
+            [label]="'cards.divider.label_gradient' | translate"
+            labelAlign="right"
+            variant="gradient"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-6">
+      <div app-card class="lg:col-span-2">
+        <h4
+          class="text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1 flex items-center gap-2"
+        >
+          <app-icon name="copy" class="w-3.5 h-3.5 text-primary" />
+          {{ 'cards.copy_to_clipboard.title' | translate }}
+        </h4>
+        <p class="text-xs text-slate-400 dark:text-slate-500 mb-4">
+          {{ 'cards.copy_to_clipboard.subtitle' | translate }}
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            class="flex items-center justify-between p-3.5 rounded-xl bg-slate-100/60 dark:bg-slate-950/40 border border-slate-200/40 dark:border-slate-800/40"
+          >
+            <span class="text-xs font-mono text-slate-600 dark:text-slate-300 truncate pr-2"
+              >0x71C7656EC7ab88b098defB751B7401B5f6d8976F</span
+            >
+            <app-copy-to-clipboard
+              textToCopy="0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
+              [label]="'cards.copy_to_clipboard.copy_btn' | translate"
+              size="sm"
+            />
+          </div>
+
+          <div
+            class="flex items-center justify-between p-3.5 rounded-xl bg-slate-100/60 dark:bg-slate-950/40 border border-slate-200/40 dark:border-slate-800/40"
+          >
+            <span class="text-xs font-mono text-slate-600 dark:text-slate-300 truncate pr-2"
+              >TX #0x9a8f1234567890abcdef1234567890abcdef4e1b</span
+            >
+            <app-copy-to-clipboard
+              textToCopy="0x9a8f1234567890abcdef1234567890abcdef4e1b"
+              size="sm"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<app-drawer
+  [(isOpen)]="demoDrawerOpen"
+  [position]="demoDrawerPosition()"
+  [title]="'cards.drawer.panel_title' | translate"
+  [subtitle]="'cards.drawer.panel_subtitle' | translate"
+>
+  <div class="space-y-4">
+    <app-alert
+      type="success"
+      [title]="'cards.alert.success_title' | translate"
+      [message]="'cards.alert.success_msg' | translate"
+    />
+
+    <div class="space-y-3 text-xs">
+      <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+        <span class="text-slate-400 font-bold">{{ 'showcase.from' | translate }}</span>
+        <span class="font-mono font-bold text-slate-700 dark:text-slate-200">0x71C7...976F</span>
+      </div>
+      <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+        <span class="text-slate-400 font-bold">{{ 'showcase.to' | translate }}</span>
+        <span class="font-mono font-bold text-slate-700 dark:text-slate-200">0x88F1...11A2</span>
+      </div>
+      <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+        <span class="text-slate-400 font-bold">{{ 'showcase.amount' | translate }}</span>
+        <span class="font-black text-purple-600 dark:text-purple-400 text-sm">1.5 ETH</span>
+      </div>
+      <div class="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+        <span class="text-slate-400 font-bold">{{ 'showcase.gas_fee' | translate }}</span>
+        <span class="font-mono text-slate-600 dark:text-slate-400">0.0012 ETH ($3.45)</span>
+      </div>
+    </div>
+  </div>
+
+  <div drawer-footer class="flex items-center justify-end gap-3">
+    <button app-button variant="cancel" size="md" (click)="demoDrawerOpen.set(false)">
+      {{ 'action.cancel' | translate }}
+    </button>
+    <button
+      app-button
+      variant="primary"
+      size="md"
+      (click)="stateService.showToast(translationService.t('header.view_explorer'), 'success')"
+    >
+      {{ 'header.view_explorer' | translate }}
+    </button>
+  </div>
+</app-drawer>

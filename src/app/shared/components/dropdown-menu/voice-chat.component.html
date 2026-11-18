@@ -1,0 +1,131 @@
+<div
+  (click)="!isExpanded() && toggleExpand($event)"
+  class="relative overflow-hidden border border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl text-slate-900 dark:text-slate-100 shadow-lg hover:shadow-xl transition-[width,height,border-radius,box-shadow,background-color] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] select-none max-w-full mx-auto will-change-[width,height,border-radius]"
+  [ngClass]="{ 'cursor-pointer hover:border-primary/40 dark:hover:border-primary/40 hover:shadow-primary/10': !isExpanded() }"
+  [style.width.px]="isExpanded() ? currentWidth() : collapsedWidth()"
+  [style.height.px]="isExpanded() ? expandedHeight() : 58"
+  [style.borderRadius.px]="isExpanded() ? 15 : 999"
+>
+  <div
+    class="absolute inset-0 flex items-center justify-between px-2.5 sm:px-3 transition-[opacity,transform,scale] duration-200 pointer-events-none"
+    [ngClass]="isExpanded() ? 'opacity-0 scale-90 pointer-events-none duration-100' : 'opacity-100 scale-100 delay-150 duration-200'"
+  >
+    <div class="relative flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] text-white shadow-md shadow-primary/30 shrink-0">
+      <div class="flex items-center justify-center gap-0.5">
+        <span class="w-[2.5px] sm:w-[3px] rounded-full bg-white animate-wave-1"></span>
+        <span class="w-[2.5px] sm:w-[3px] rounded-full bg-white animate-wave-2"></span>
+        <span class="w-[2.5px] sm:w-[3px] rounded-full bg-white animate-wave-3"></span>
+      </div>
+      <span class="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5 sm:h-3 sm:w-3 z-20">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--color-primary)] opacity-75"></span>
+        <span class="relative inline-flex h-full w-full rounded-full bg-[var(--color-primary)]"></span>
+      </span>
+    </div>
+
+    @if (participants.length > 3) {
+      <div
+        class="font-extrabold text-[11px] sm:text-xs text-primary bg-primary/10 rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 border border-primary/20 shadow-xs ml-auto mr-6 sm:mr-7 shrink-0"
+        [style.width.px]="AVATAR_SIZE_COLLAPSED"
+        [style.height.px]="AVATAR_SIZE_COLLAPSED"
+      >
+        +{{ participants.length - 3 }}
+      </div>
+    }
+
+    <div class="text-slate-400 dark:text-slate-400 shrink-0 mr-1">
+      <app-icon name="chevron-down" class="h-4 w-4"></app-icon>
+    </div>
+  </div>
+
+  <div
+    class="absolute inset-x-0 top-0 px-3 sm:px-4 pt-3 pb-2 transition-[opacity,transform] duration-200 z-20"
+    [ngClass]="isExpanded() ? 'opacity-100 translate-y-0 delay-100' : 'opacity-0 -translate-y-3 pointer-events-none duration-100'"
+  >
+    <div class="flex items-center justify-between">
+      <div class="w-7 shrink-0"></div>
+      <div class="flex flex-col items-center justify-center text-center min-w-0 flex-1 px-1">
+        <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight truncate max-w-full leading-tight">
+          {{ 'showcase.voice_chat' | translate }}
+        </h2>
+        <div class="flex items-center justify-center gap-1.5 mt-0.5">
+          <span class="relative flex h-2 w-2 shrink-0">
+            <span class="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-[var(--color-primary)] opacity-75"></span>
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-primary)]"></span>
+          </span>
+          <span class="text-[11px] font-bold text-primary whitespace-nowrap">
+            {{ 'showcase.participants' | translate : { count: participants.length } }}
+          </span>
+        </div>
+      </div>
+      <button
+        type="button"
+        (click)="closeExpand($event)"
+        class="btn-close-sm !rounded-full shrink-0"
+      >
+        <app-icon name="close" class="h-3.5 w-3.5 flex items-center justify-center"></app-icon>
+      </button>
+    </div>
+    <div class="mt-2 h-px bg-slate-200/60 dark:bg-slate-800/60 w-full"></div>
+  </div>
+
+  @for (p of participants; track p.id; let idx = $index) {
+    @let pos = avatarPositions()[idx];
+    <div
+      class="absolute transition-[left,top,width,height,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+      [style.left.px]="pos.x"
+      [style.top.px]="pos.y"
+      [style.width.px]="pos.size"
+      [style.height.px]="isExpanded() ? pos.size + 24 : pos.size"
+      [style.opacity]="pos.opacity"
+      [style.zIndex]="pos.zIndex"
+      [style.transitionDelay.ms]="pos.delay"
+    >
+      <div class="relative flex flex-col items-center">
+        <div class="relative" [style.width.px]="pos.size" [style.height.px]="pos.size">
+          <img
+            [src]="p.avatar"
+            [alt]="p.name"
+            class="rounded-full object-cover ring-2 ring-white dark:ring-slate-900 shadow-sm transition-[width,height,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            [style.width.px]="pos.size"
+            [style.height.px]="pos.size"
+          />
+
+          <div
+            class="absolute -inset-1 rounded-full border-2 border-primary shadow-[0_0_10px_var(--color-primary)] transition-opacity duration-250 ease-[cubic-bezier(0.32,0.72,0,1)] animate-pulse"
+            [ngClass]="isExpanded() && p.isSpeaking ? 'opacity-100' : 'opacity-0'"
+          ></div>
+        </div>
+
+        <span
+          class="absolute whitespace-nowrap text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 transition-[opacity,top] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          [ngClass]="isExpanded() ? 'opacity-100 delay-150' : 'opacity-0 duration-75 pointer-events-none'"
+          [style.top.px]="pos.size + 4"
+        >
+          {{ p.name }}
+        </span>
+      </div>
+    </div>
+  }
+
+  <div
+    class="absolute inset-x-3 sm:inset-x-4 bottom-3 sm:bottom-4 flex flex-col items-center gap-2 transition-[opacity,transform] duration-200 z-20"
+    [ngClass]="isExpanded() ? 'opacity-100 translate-y-0 delay-150' : 'opacity-0 translate-y-3 pointer-events-none duration-100'"
+  >
+    <button
+      type="button"
+      (click)="toggleJoin($event)"
+      class="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 sm:py-3 text-xs sm:text-sm font-bold transition-[transform,scale,background-color,background-image,box-shadow] duration-200 cursor-pointer shadow-md active:scale-[0.98]"
+      [ngClass]="isJoined()
+        ? 'bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-rose-500/25'
+        : 'bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-secondary)] hover:opacity-95 text-white shadow-primary/25'"
+    >
+      <app-icon [name]="isJoined() ? 'phone-off' : 'mic'" class="h-4 w-4"></app-icon>
+      <span>{{ (isJoined() ? 'showcase.leave_voice' : 'showcase.join_now') | translate }}</span>
+    </button>
+
+    <div class="flex items-center justify-center gap-1.5 text-center text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+      <app-icon [name]="isJoined() ? 'mic' : 'mic-off'" class="h-3 w-3 text-primary"></app-icon>
+      <span>{{ (isJoined() ? 'showcase.connected_mic' : 'showcase.join_mic_off') | translate }}</span>
+    </div>
+  </div>
+</div>
