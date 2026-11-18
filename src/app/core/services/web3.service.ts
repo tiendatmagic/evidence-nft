@@ -1,4 +1,4 @@
-﻿import { Injectable, signal, inject, effect } from '@angular/core';
+import { Injectable, signal, inject, effect } from '@angular/core';
 import { createAppKit, type AppKit } from '@reown/appkit';
 import { EthersAdapter } from '@reown/appkit-adapter-ethers';
 import { mainnet, arbitrum, arbitrumSepolia, bsc, bscTestnet, avalanche, avalancheFuji } from '@reown/appkit/networks';
