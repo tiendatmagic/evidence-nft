@@ -1,8 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { keccak256, toUtf8Bytes, Contract } from 'ethers';
+import { keccak256, toUtf8Bytes, Contract, JsonRpcProvider } from 'ethers';
 import { Web3Service } from './web3.service';
 import { ToastService } from './toast.service';
+import { IpfsService } from './ipfs.service';
 import { EVIDENCE_SBT_ABI, DEFAULT_EVIDENCE_CONTRACTS } from '../constants/evidence-sbt.contract';
+import { POPULAR_CHAINS } from '../utils/blockchain.utils';
 
 export interface SensitiveEvidencePayload {
   salt: string;
@@ -24,6 +26,8 @@ export interface PublicEvidenceMetadata {
   description: string;
   imageUrl: string;
   imageFileName?: string;
+  imageIpfsCid?: string;
+  metadataIpfsCid?: string;
 }
 
 export interface EvidenceProofFile {
@@ -36,6 +40,7 @@ export interface EvidenceProofFile {
   publicMetadata: PublicEvidenceMetadata;
   sensitivePayload: SensitiveEvidencePayload;
   createdIso: string;
+  ipfsTokenUri?: string;
 }
 
 export interface EvidenceRecordItem {
@@ -51,6 +56,8 @@ export interface EvidenceRecordItem {
   chainId?: number | string;
   isRevealed?: boolean;
   revealedData?: SensitiveEvidencePayload;
+  imageIpfsCid?: string;
+  metadataIpfsCid?: string;
 }
 
 const STORAGE_KEY = 'evidence_sbt_records_v1';
@@ -61,8 +68,16 @@ const STORAGE_KEY = 'evidence_sbt_records_v1';
 export class EvidenceService {
   private readonly web3Service = inject(Web3Service);
   private readonly toastService = inject(ToastService);
+  public readonly ipfsService = inject(IpfsService);
 
   public readonly evidenceList = signal<EvidenceRecordItem[]>(this.loadFromStorage());
+
+  /**
+   * Helper to convert IPFS or standard image URIs into browser gateway URLs.
+   */
+  public toGatewayUrl(uriOrCid: string): string {
+    return this.ipfsService.toGatewayUrl(uriOrCid);
+  }
 
   /**
    * Generates a cryptographically secure 32-byte hex salt (0x...)
@@ -148,6 +163,128 @@ export class EvidenceService {
   }
 
   /**
+   * Verifies proof file against on-chain smart contract data if contract is deployed.
+   */
+  public async verifyProofOnChain(proof: EvidenceProofFile): Promise<{
+    isOnChainAvailable: boolean;
+    isVerifiedOnChain?: boolean;
+    onChainIssuer?: string;
+    onChainTimestamp?: number;
+    onChainHash?: string;
+    error?: string;
+  }> {
+    const chainId = Number(proof.chainId || this.web3Service.chainId() || 97);
+    const contractAddress = proof.contractAddress || DEFAULT_EVIDENCE_CONTRACTS[chainId];
+
+    if (!contractAddress || !proof.tokenId) {
+      return { isOnChainAvailable: false };
+    }
+
+    try {
+      const chainInfo = POPULAR_CHAINS.find((c) => c.chainId === String(chainId));
+      const rpcUrl = chainInfo?.rpcUrl || 'https://bsc-testnet-rpc.publicnode.com';
+      const provider = new JsonRpcProvider(rpcUrl);
+      const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, provider);
+
+      const record = await (contract as any)['getEvidence'](proof.tokenId);
+      const onChainHash: string = record.commitmentHash;
+      const onChainIssuer: string = record.issuer;
+      const onChainTimestamp: number = Number(record.blockTimestamp);
+
+      const localHash = this.calculateCommitmentHash(proof.sensitivePayload);
+      const isVerifiedOnChain = onChainHash.toLowerCase() === localHash.toLowerCase();
+
+      return {
+        isOnChainAvailable: true,
+        isVerifiedOnChain,
+        onChainIssuer,
+        onChainTimestamp,
+        onChainHash
+      };
+    } catch (err: any) {
+      return {
+        isOnChainAvailable: false,
+        error: err?.message || 'Failed to query on-chain evidence record'
+      };
+    }
+  }
+
+  /**
+   * Looks up an Evidence SBT record directly from the smart contract on-chain by Token ID.
+   */
+  public async lookupTokenOnChain(
+    tokenId: number | string,
+    chainId = 97
+  ): Promise<{
+    found: boolean;
+    tokenId: string;
+    issuer?: string;
+    blockTimestamp?: number;
+    tokenURI?: string;
+    commitmentHash?: string;
+    metadata?: any;
+    error?: string;
+  }> {
+    const targetChainId = Number(chainId || this.web3Service.chainId() || 97);
+    const contractAddress = DEFAULT_EVIDENCE_CONTRACTS[targetChainId];
+
+    if (!contractAddress) {
+      return {
+        found: false,
+        tokenId: String(tokenId),
+        error: `No contract deployed on chain ID ${targetChainId}`
+      };
+    }
+
+    try {
+      const chainInfo = POPULAR_CHAINS.find((c) => c.chainId === String(targetChainId));
+      const rpcUrl = chainInfo?.rpcUrl || 'https://bsc-testnet-rpc.publicnode.com';
+      const provider = new JsonRpcProvider(rpcUrl);
+      const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, provider);
+
+      const record = await (contract as any)['getEvidence'](tokenId);
+      const issuer: string = record.issuer;
+      const blockTimestamp: number = Number(record.blockTimestamp);
+      const tokenURI: string = record.tokenURI;
+      const commitmentHash: string = record.commitmentHash;
+
+      let metadata: any = null;
+      if (tokenURI) {
+        try {
+          if (tokenURI.startsWith('data:application/json;base64,')) {
+            const base64Data = tokenURI.replace('data:application/json;base64,', '');
+            metadata = JSON.parse(decodeURIComponent(escape(atob(base64Data))));
+          } else if (tokenURI.startsWith('ipfs://') || tokenURI.startsWith('http')) {
+            const gatewayUrl = this.toGatewayUrl(tokenURI);
+            const res = await fetch(gatewayUrl);
+            if (res.ok) {
+              metadata = await res.json();
+            }
+          }
+        } catch (parseErr) {
+          console.warn('Could not parse tokenURI metadata:', parseErr);
+        }
+      }
+
+      return {
+        found: true,
+        tokenId: String(tokenId),
+        issuer,
+        blockTimestamp,
+        tokenURI,
+        commitmentHash,
+        metadata
+      };
+    } catch (err: any) {
+      return {
+        found: false,
+        tokenId: String(tokenId),
+        error: err?.reason || err?.message || 'Token not found on-chain'
+      };
+    }
+  }
+
+  /**
    * Requests geolocation from browser.
    */
   public async getCurrentLocation(): Promise<{ lat: number; lng: number; accuracy: number }> {
@@ -172,31 +309,64 @@ export class EvidenceService {
   }
 
   /**
-   * Mints an Evidence SBT on-chain or records it locally with Web3 signature.
+   * Mints an Evidence SBT on-chain with IPFS pinning for image and metadata.
    */
   public async mintEvidence(
     publicMetadata: PublicEvidenceMetadata,
-    sensitivePayload: SensitiveEvidencePayload
+    sensitivePayload: SensitiveEvidencePayload,
+    imageFile?: File | Blob
   ): Promise<{ record: EvidenceRecordItem; proofFile: EvidenceProofFile }> {
     const commitmentHash = this.calculateCommitmentHash(sensitivePayload);
     const userAddress = this.web3Service.address() || '0xLocalPreview' + Math.floor(Math.random() * 10000);
     const chainId = Number(this.web3Service.chainId() || 97);
     const networkName = this.web3Service.networkName();
 
+    // 1. Upload photo to IPFS if imageFile is provided
+    let imageIpfsUri = publicMetadata.imageUrl;
+    let imageIpfsCid: string | undefined = publicMetadata.imageIpfsCid;
+
+    if (imageFile) {
+      try {
+        const pinRes = await this.ipfsService.uploadFile(imageFile, publicMetadata.imageFileName || 'evidence.jpg');
+        imageIpfsCid = pinRes.cid;
+        imageIpfsUri = pinRes.ipfsUri;
+        publicMetadata.imageUrl = pinRes.gatewayUrl;
+        publicMetadata.imageIpfsCid = pinRes.cid;
+      } catch (err) {
+        console.warn('IPFS image upload failed, continuing with fallback:', err);
+      }
+    }
+
+    // 2. Build NFT Metadata conforming to OpenSea / ERC-721 metadata standard
     const tokenMetadata = {
       name: `Evidence SBT: ${publicMetadata.assetName}`,
       description: publicMetadata.description,
-      image: publicMetadata.imageUrl,
+      image: imageIpfsUri || publicMetadata.imageUrl,
       attributes: [
         { trait_type: 'Category', value: publicMetadata.category },
         { trait_type: 'Asset Name', value: publicMetadata.assetName },
         { trait_type: 'Commitment Hash', value: commitmentHash },
         { trait_type: 'Standard', value: 'ERC-5192 Soulbound' },
-        { trait_type: 'Timestamp', value: Math.floor(Date.now() / 1000) }
+        { trait_type: 'Timestamp', value: Math.floor(Date.now() / 1000) },
+        ...(imageIpfsCid ? [{ trait_type: 'IPFS Image CID', value: imageIpfsCid }] : [])
       ]
     };
 
-    const tokenURI = 'data:application/json;base64,' + btoa(unescape(encodeURIComponent(JSON.stringify(tokenMetadata))));
+    // 3. Upload Metadata JSON to IPFS
+    let tokenURI =
+      'data:application/json;base64,' + btoa(unescape(encodeURIComponent(JSON.stringify(tokenMetadata))));
+    let metadataIpfsCid: string | undefined = publicMetadata.metadataIpfsCid;
+
+    try {
+      const metaRes = await this.ipfsService.uploadJson(tokenMetadata, `${publicMetadata.assetName}.json`);
+      if (metaRes.cid && !metaRes.cid.startsWith('bafkrei')) {
+        tokenURI = metaRes.ipfsUri;
+        metadataIpfsCid = metaRes.cid;
+        publicMetadata.metadataIpfsCid = metaRes.cid;
+      }
+    } catch (err) {
+      console.warn('IPFS metadata upload failed, falling back to data URI:', err);
+    }
 
     let tokenId: number | string = Date.now();
     let txHash: string | undefined;
@@ -204,37 +374,41 @@ export class EvidenceService {
     // Check if live contract interaction is possible
     const contractAddress = DEFAULT_EVIDENCE_CONTRACTS[chainId];
 
-    if (contractAddress && this.web3Service.isConnected()) {
-      try {
-        const signer = await this.web3Service.getSigner(chainId);
-        if (signer) {
-          const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, signer);
-          const tx = await (contract as any)['mintEvidence'](tokenURI, commitmentHash);
-          txHash = tx.hash;
-          const receipt = await tx.wait();
+    if (!this.web3Service.isConnected()) {
+      throw new Error('Wallet is not connected. Please connect your Web3 wallet first.');
+    }
 
-          // Extract tokenId from event if available
-          if (receipt?.logs) {
-            for (const log of receipt.logs) {
-              try {
-                const parsed = contract.interface.parseLog(log);
-                if (parsed?.name === 'EvidenceMinted' && (parsed.args as any)?.['tokenId']) {
-                  tokenId = (parsed.args as any)['tokenId'].toString();
-                  break;
-                }
-              } catch {
-                // Ignore non-contract logs
-              }
+    if (!contractAddress) {
+      throw new Error(`Evidence contract is currently deployed on BSC Testnet (Chain ID 97). Please switch network.`);
+    }
+
+    try {
+      const signer = await this.web3Service.getSigner(chainId);
+      if (!signer) {
+        throw new Error('Signer is not available from wallet provider.');
+      }
+      const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, signer);
+      const tx = await (contract as any)['mintEvidence'](tokenURI, commitmentHash);
+      txHash = tx.hash;
+      const receipt = await tx.wait();
+
+      // Extract tokenId from event if available
+      if (receipt?.logs) {
+        for (const log of receipt.logs) {
+          try {
+            const parsed = contract.interface.parseLog(log);
+            if (parsed?.name === 'EvidenceMinted' && (parsed.args as any)?.['tokenId']) {
+              tokenId = (parsed.args as any)['tokenId'].toString();
+              break;
             }
+          } catch {
+            // Ignore non-contract logs
           }
         }
-      } catch (err: any) {
-        console.warn('Smart contract transaction skipped or failed, falling back to simulated receipt:', err);
-        txHash = '0x' + Array.from(new Uint8Array(32), () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');
       }
-    } else {
-      // Offline or mock mode
-      txHash = '0x' + Array.from(new Uint8Array(32), () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');
+    } catch (err: any) {
+      console.error('Smart contract transaction failed:', err);
+      throw new Error(err?.shortMessage || err?.reason || err?.message || 'Smart contract transaction failed');
     }
 
     const proofFile: EvidenceProofFile = {
@@ -246,7 +420,8 @@ export class EvidenceService {
       commitmentHash,
       publicMetadata,
       sensitivePayload,
-      createdIso: new Date().toISOString()
+      createdIso: new Date().toISOString(),
+      ipfsTokenUri: tokenURI.startsWith('ipfs://') ? tokenURI : undefined
     };
 
     const record: EvidenceRecordItem = {
@@ -261,7 +436,9 @@ export class EvidenceService {
       networkName,
       chainId,
       isRevealed: true,
-      revealedData: sensitivePayload
+      revealedData: sensitivePayload,
+      imageIpfsCid,
+      metadataIpfsCid
     };
 
     this.saveEvidenceRecord(record);

@@ -12,8 +12,8 @@ export const EVIDENCE_SBT_ABI = [
 ] as const;
 
 export const DEFAULT_EVIDENCE_CONTRACTS: Record<number, string> = {
-  // BSC Testnet
-  97: '0x9E75d71465F5E054eE75Ff04B8E1D910b80D85A7',
+  // BSC Testnet (Verified on BscScan & Sourcify)
+  97: '0xaF57AEF1410a9B32de06A29125C99DfdD9831b15',
   // Arbitrum Sepolia
   421614: '0x7A94D5B2A0F5B4B15Ce3A1b8697d8e6E87823B33',
   // Sepolia

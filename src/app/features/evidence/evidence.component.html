@@ -9,6 +9,13 @@
         <app-badge variant="primary" size="md" rounded="full">
           {{ 'evidence.badge_sbt' | translate }}
         </app-badge>
+        <a
+          routerLink="/verify"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 hover:bg-primary/20 text-primary transition-colors cursor-pointer select-none ml-1"
+        >
+          <app-icon name="shield-check" class="w-3.5 h-3.5" />
+          <span>{{ 'nav.verify' | translate }} ↗</span>
+        </a>
       </div>
       <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
         {{ 'evidence.page_subtitle' | translate }}
@@ -40,14 +47,19 @@
               </span>
               <div>
                 <h2 class="text-base font-bold text-slate-800 dark:text-white">
-                  1. Dữ Liệu Công Khai (Public Layer)
+                  {{ 'evidence.form.public_layer_title' | translate }}
                 </h2>
                 <p class="text-xs text-slate-400 dark:text-slate-500">
-                  Thông tin này sẽ được lưu trữ công khai trên IPFS và Metadata của NFT
+                  {{ 'evidence.form.public_layer_desc' | translate }}
                 </p>
               </div>
             </div>
-            <app-badge variant="info" size="sm" rounded="full">Công khai</app-badge>
+            <div class="flex items-center gap-1.5">
+              @if (evidenceService.ipfsService.isIpfsConfigured()) {
+                <app-badge variant="success" size="sm" rounded="full">IPFS Pinata</app-badge>
+              }
+              <app-badge variant="info" size="sm" rounded="full">{{ 'evidence.form.badge_public' | translate }}</app-badge>
+            </div>
           </div>
 
           <!-- Asset Name -->
@@ -108,14 +120,14 @@
               </span>
               <div>
                 <h2 class="text-base font-bold text-slate-800 dark:text-white">
-                  2. Dữ Liệu Niêm Phong (Commit-Reveal Layer)
+                  {{ 'evidence.form.sealed_layer_title' | translate }}
                 </h2>
                 <p class="text-xs text-slate-400 dark:text-slate-500">
                   {{ 'evidence.form.private_desc' | translate }}
                 </p>
               </div>
             </div>
-            <app-badge variant="secondary" size="sm" rounded="full">Ẩn mã hóa</app-badge>
+            <app-badge variant="secondary" size="sm" rounded="full">{{ 'evidence.form.badge_sealed' | translate }}</app-badge>
           </div>
 
           <!-- GPS Coordinates Field -->
@@ -136,7 +148,7 @@
               @if (gps()) {
                 <div class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
                   <app-icon name="check-circle" class="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Vĩ độ (Lat): <strong>{{ gps()?.lat }}</strong> | Kinh độ (Lng): <strong>{{ gps()?.lng }}</strong> (Độ chuẩn xác: ±{{ gps()?.accuracy }}m)</span>
+                  <span>{{ 'evidence.form.lat' | translate }}: <strong>{{ gps()?.lat }}</strong> | {{ 'evidence.form.lng' | translate }}: <strong>{{ gps()?.lng }}</strong> ({{ 'evidence.form.accuracy' | translate }}: ±{{ gps()?.accuracy }}m)</span>
                 </div>
               } @else {
                 <span class="text-xs text-slate-400 dark:text-slate-500">
@@ -204,7 +216,7 @@
         <div class="app-card p-5 sm:p-6 space-y-5 rounded-[15px] bg-gradient-to-b from-white to-slate-50/50 dark:from-slate-900 dark:to-slate-950">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Niêm Phong Mật Mã (Commit Preview)
+              {{ 'evidence.preview.title' | translate }}
             </h3>
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
           </div>
@@ -216,7 +228,7 @@
             } @else {
               <div class="flex flex-col items-center gap-2 text-slate-400">
                 <app-icon name="photo" class="w-8 h-8 opacity-40" />
-                <span class="text-xs">Chưa có ảnh (sẽ dùng ảnh minh họa)</span>
+                <span class="text-xs">{{ 'evidence.preview.no_photo' | translate }}</span>
               </div>
             }
             <div class="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-black/70 backdrop-blur-xs text-[10px] font-mono text-white">
@@ -234,22 +246,35 @@
               {{ liveCommitmentHash() }}
             </div>
             <p class="text-[11px] text-slate-400 dark:text-slate-500 italic">
-              * Bất kỳ sự thay đổi nào dù chỉ 1 ký tự trong GPS, số Serial hoặc Salt đều sẽ làm thay đổi hoàn toàn hash này.
+              {{ 'evidence.preview.hash_disclaimer' | translate }}
             </p>
           </div>
 
           <!-- Mint Button -->
-          <button
-            app-button
-            variant="primary"
-            size="lg"
-            class="w-full justify-center select-none"
-            [loading]="isMinting()"
-            (click)="onSubmitMint()"
-          >
-            <app-icon name="shield-check" class="w-5 h-5 mr-1.5" />
-            <span>{{ isMinting() ? ('evidence.form.minting' | translate) : ('evidence.form.mint_btn' | translate) }}</span>
-          </button>
+          @if (!stateService.isConnected()) {
+            <button
+              app-button
+              variant="primary"
+              size="lg"
+              class="w-full justify-center select-none"
+              (click)="stateService.connectWallet()"
+            >
+              <app-icon name="wallet" class="w-5 h-5 mr-1.5" />
+              <span>{{ 'header.connect_wallet' | translate }}</span>
+            </button>
+          } @else {
+            <button
+              app-button
+              variant="primary"
+              size="lg"
+              class="w-full justify-center select-none"
+              [loading]="isMinting()"
+              (click)="onSubmitMint()"
+            >
+              <app-icon name="shield-check" class="w-5 h-5 mr-1.5" />
+              <span>{{ isMinting() ? ('evidence.form.minting' | translate) : ('evidence.form.mint_btn' | translate) }}</span>
+            </button>
+          }
 
           <!-- Success Alert & Proof Download -->
           @if (lastMintResult()) {
@@ -261,6 +286,19 @@
               <p class="text-xs text-slate-600 dark:text-slate-300">
                 {{ 'evidence.form.success_desc' | translate }}
               </p>
+              @if (lastMintResult()?.record?.publicMetadata?.imageIpfsCid) {
+                <div class="text-[11px] font-mono p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-between">
+                  <span class="truncate">IPFS: {{ lastMintResult()?.record?.publicMetadata?.imageIpfsCid }}</span>
+                  <a
+                    [href]="toGatewayUrl(lastMintResult()?.record?.publicMetadata?.imageUrl || '')"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-bold underline shrink-0 ml-2"
+                  >
+                    {{ 'evidence.preview.view_gateway' | translate }}
+                  </a>
+                </div>
+              }
               <div class="flex flex-col sm:flex-row gap-2 pt-1">
                 <button
                   type="button"
@@ -270,14 +308,14 @@
                   <app-icon name="download" class="w-4 h-4 mr-1.5" />
                   <span>{{ 'evidence.form.download_proof_btn' | translate }}</span>
                 </button>
-                <button
-                  type="button"
-                  (click)="onTabChange('verify')"
+                <a
+                  [routerLink]="['/verify']"
+                  [queryParams]="{ tokenId: lastMintResult()?.record?.tokenId }"
                   class="btn btn-outline btn-sm flex-1 justify-center select-none"
                 >
-                  <app-icon name="shield" class="w-4 h-4 mr-1.5" />
-                  <span>Thử Đối Chứng Ngay</span>
-                </button>
+                  <app-icon name="shield-check" class="w-4 h-4 mr-1.5" />
+                  <span>{{ 'nav.verify' | translate }} ↗</span>
+                </a>
               </div>
             </div>
           }
@@ -315,12 +353,12 @@
             <div>
               <p class="text-sm font-bold text-slate-700 dark:text-slate-200">
                 @if (verifyProofFile()) {
-                  <span>Đã nạp: <strong>Token #{{ verifyProofFile()?.tokenId }}</strong> ({{ verifyProofFile()?.publicMetadata?.assetName }})</span>
+                  <span>{{ 'evidence.verify.loaded_token' | translate }} <strong>Token #{{ verifyProofFile()?.tokenId }}</strong> ({{ verifyProofFile()?.publicMetadata?.assetName }})</span>
                 } @else {
                   <span>{{ 'evidence.verify.key_file_desc' | translate }}</span>
                 }
               </p>
-              <p class="text-xs text-slate-400 mt-0.5">Hỗ trợ tệp JSON chuẩn ERC-5192 Commit-Reveal</p>
+              <p class="text-xs text-slate-400 mt-0.5">{{ 'evidence.verify.support_hint' | translate }}</p>
             </div>
           </div>
         </div>
@@ -351,6 +389,41 @@
               <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
                 {{ 'evidence.verify.result_valid_desc' | translate }}
               </p>
+
+              <!-- On-chain Blockchain Verification Status -->
+              @if (onChainVerifyResult()) {
+                <div class="p-3.5 rounded-xl border flex items-center justify-between text-xs"
+                  [class.bg-emerald-500/10]="onChainVerifyResult()?.isVerifiedOnChain"
+                  [class.border-emerald-500/30]="onChainVerifyResult()?.isVerifiedOnChain"
+                  [class.bg-amber-500/10]="!onChainVerifyResult()?.isVerifiedOnChain"
+                  [class.border-amber-500/30]="!onChainVerifyResult()?.isVerifiedOnChain"
+                >
+                  <div class="flex items-center gap-2">
+                    <app-icon [name]="onChainVerifyResult()?.isVerifiedOnChain ? 'check-circle' : 'info-circle'" class="w-4 h-4 shrink-0" [class.text-emerald-500]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-500]="!onChainVerifyResult()?.isVerifiedOnChain" />
+                    <div>
+                      <span class="font-bold block" [class.text-emerald-700]="onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-emerald-300]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-700]="!onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-amber-300]="!onChainVerifyResult()?.isVerifiedOnChain">
+                        {{ onChainVerifyResult()?.isVerifiedOnChain ? ('evidence.verify.onchain_verified' | translate) : ('evidence.verify.onchain_unverified' | translate) }}
+                      </span>
+                      @if (onChainVerifyResult()?.isVerifiedOnChain) {
+                        <span class="text-[11px] text-slate-500">
+                          Khối ghi nhận: #{{ onChainVerifyResult()?.onChainTimestamp }} | Địa chỉ phát hành: {{ onChainVerifyResult()?.onChainIssuer }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                  @if (verifyProofFile()?.contractAddress) {
+                    <a
+                      [href]="'https://testnet.bscscan.com/address/' + verifyProofFile()?.contractAddress"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 font-bold text-primary hover:underline text-xs shrink-0 ml-2"
+                    >
+                      <span>{{ 'evidence.verify.view_explorer' | translate }}</span>
+                      <app-icon name="external-link" class="w-3.5 h-3.5" />
+                    </a>
+                  }
+                </div>
+              }
 
               <!-- Decoded Sensitive Data Card -->
               <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/20 space-y-3">
@@ -406,8 +479,8 @@
                 {{ 'evidence.verify.result_invalid_desc' | translate }}
               </p>
               <div class="text-xs font-mono space-y-1 text-slate-500">
-                <div>Hash dự kiến: <span class="text-slate-700 dark:text-slate-300">{{ verifyResult()?.expectedHash }}</span></div>
-                <div>Hash tính được: <span class="text-rose-500">{{ verifyResult()?.calculatedHash }}</span></div>
+                <div>{{ 'evidence.verify.expected_hash' | translate }} <span class="text-slate-700 dark:text-slate-300">{{ verifyResult()?.expectedHash }}</span></div>
+                <div>{{ 'evidence.verify.calculated_hash' | translate }} <span class="text-rose-500">{{ verifyResult()?.calculatedHash }}</span></div>
               </div>
             </div>
           }
@@ -446,8 +519,8 @@
                 </div>
 
                 <div class="flex items-center gap-3">
-                  <div class="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 shrink-0">
-                    <img [src]="item.publicMetadata.imageUrl" alt="Evidence" class="w-full h-full object-cover" />
+                  <div class="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 shrink-0 relative">
+                    <img [src]="toGatewayUrl(item.publicMetadata.imageUrl)" alt="Evidence" class="w-full h-full object-cover" />
                   </div>
                   <div class="min-w-0">
                     <h3 class="font-extrabold text-sm text-slate-800 dark:text-white truncate">
@@ -473,11 +546,19 @@
                   <app-icon name="eye" class="w-4 h-4 mr-1" />
                   <span>{{ 'evidence.history.view_btn' | translate }}</span>
                 </button>
+                <a
+                  [routerLink]="['/verify']"
+                  [queryParams]="{ tokenId: item.tokenId }"
+                  class="btn btn-ghost btn-sm text-primary hover:bg-primary/10 p-2 select-none"
+                  [title]="'nav.verify' | translate"
+                >
+                  <app-icon name="shield-check" class="w-4 h-4" />
+                </a>
                 <button
                   type="button"
                   (click)="deleteRecord(item.id)"
                   class="btn btn-ghost btn-sm text-rose-500 hover:bg-rose-500/10 p-2 select-none"
-                  title="Xóa bản ghi"
+                  [title]="'evidence.history.delete_title' | translate"
                 >
                   <app-icon name="trash" class="w-4 h-4" />
                 </button>
@@ -511,40 +592,51 @@
           </button>
         </div>
 
-        <div class="w-full h-48 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900">
-          <img [src]="selectedRecord()?.publicMetadata?.imageUrl" alt="Evidence" class="w-full h-full object-cover" />
+        <div class="w-full h-48 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 relative">
+          <img [src]="toGatewayUrl(selectedRecord()?.publicMetadata?.imageUrl || '')" alt="Evidence" class="w-full h-full object-cover" />
+          @if (selectedRecord()?.publicMetadata?.imageIpfsCid || selectedRecord()?.imageIpfsCid) {
+            <a
+              [href]="toGatewayUrl(selectedRecord()?.publicMetadata?.imageUrl || '')"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black text-[11px] font-bold text-white flex items-center gap-1.5 transition-colors cursor-pointer select-none"
+            >
+              <app-icon name="external-link" class="w-3 h-3" />
+              <span>IPFS Gateway</span>
+            </a>
+          }
         </div>
 
         <div class="space-y-3 text-xs">
           <div>
-            <span class="text-slate-400 block font-bold">Mô tả công khai:</span>
+            <span class="text-slate-400 block font-bold">{{ 'evidence.modal.public_desc' | translate }}</span>
             <span class="text-slate-700 dark:text-slate-300">{{ selectedRecord()?.publicMetadata?.description }}</span>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <span class="text-slate-400 block font-bold">Số Serial / Service Tag:</span>
+              <span class="text-slate-400 block font-bold">{{ 'evidence.modal.serial' | translate }}</span>
               <span class="text-slate-800 dark:text-slate-200 font-semibold">{{ selectedRecord()?.revealedData?.deviceSerial || 'N/A' }}</span>
             </div>
             <div>
-              <span class="text-slate-400 block font-bold">Tọa độ GPS:</span>
+              <span class="text-slate-400 block font-bold">{{ 'evidence.modal.gps' | translate }}</span>
               <span class="text-slate-800 dark:text-slate-200 font-semibold">
                 @if (selectedRecord()?.revealedData?.gps) {
                   {{ selectedRecord()?.revealedData?.gps?.lat }}, {{ selectedRecord()?.revealedData?.gps?.lng }}
                 } @else {
-                  Không lưu GPS
+                  {{ 'evidence.modal.no_gps' | translate }}
                 }
               </span>
             </div>
           </div>
 
           <div>
-            <span class="text-slate-400 block font-bold">Ghi chú nội bộ bí mật:</span>
-            <span class="text-slate-700 dark:text-slate-300">{{ selectedRecord()?.revealedData?.privateNotes || 'Không có ghi chú' }}</span>
+            <span class="text-slate-400 block font-bold">{{ 'evidence.modal.private_notes' | translate }}</span>
+            <span class="text-slate-700 dark:text-slate-300">{{ selectedRecord()?.revealedData?.privateNotes || ('evidence.modal.no_notes' | translate) }}</span>
           </div>
 
           <div>
-            <span class="text-slate-400 block font-bold">On-chain Commitment Hash:</span>
+            <span class="text-slate-400 block font-bold">{{ 'evidence.modal.commitment_hash' | translate }}</span>
             <span class="font-mono text-emerald-500 break-all">{{ selectedRecord()?.commitmentHash }}</span>
           </div>
         </div>
@@ -557,7 +649,7 @@
             class="w-full justify-center select-none"
             (click)="closeRecordDetails()"
           >
-            Đóng
+            {{ 'common.close' | translate }}
           </button>
         </div>
       </div>

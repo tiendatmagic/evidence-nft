@@ -11,6 +11,7 @@ export interface TranslationDictionary {
   nav: {
     home: string;
     evidence: string;
+    verify: string;
     about: string;
     contact: string;
     tagline: string;
@@ -874,6 +875,27 @@ export interface TranslationDictionary {
       success_title: string;
       success_desc: string;
       download_proof_btn: string;
+      asset_name_required: string;
+      salt_refreshed: string;
+      gps_success: string;
+      gps_error: string;
+      download_again_success: string;
+      public_layer_title: string;
+      public_layer_desc: string;
+      badge_public: string;
+      sealed_layer_title: string;
+      badge_sealed: string;
+      lat: string;
+      lng: string;
+      accuracy: string;
+      wallet_required: string;
+      try_verify_btn: string;
+    };
+    preview: {
+      title: string;
+      no_photo: string;
+      hash_disclaimer: string;
+      view_gateway: string;
     };
     verify: {
       title: string;
@@ -895,6 +917,26 @@ export interface TranslationDictionary {
       revealed_notes: string;
       revealed_salt: string;
       commitment_hash: string;
+      key_file_invalid: string;
+      key_file_loaded: string;
+      key_file_read_error: string;
+      select_key_file: string;
+      onchain_verified: string;
+      onchain_unverified: string;
+      support_hint: string;
+      view_explorer: string;
+      expected_hash: string;
+      calculated_hash: string;
+      loaded_token: string;
+    };
+    modal: {
+      public_desc: string;
+      serial: string;
+      gps: string;
+      private_notes: string;
+      commitment_hash: string;
+      no_gps: string;
+      no_notes: string;
     };
     history: {
       title: string;
@@ -905,7 +947,44 @@ export interface TranslationDictionary {
       time: string;
       view_btn: string;
       delete_btn: string;
+      delete_success: string;
+      delete_title: string;
     };
+  };
+  verify_page: {
+    page_title: string;
+    page_subtitle: string;
+    badge_verifier: string;
+    tab_proof: string;
+    tab_lookup: string;
+    tab_guide: string;
+    lookup_title: string;
+    lookup_subtitle: string;
+    token_input_label: string;
+    token_input_placeholder: string;
+    lookup_btn: string;
+    looking_up: string;
+    quick_sample: string;
+    token_found: string;
+    token_not_found: string;
+    issuer_label: string;
+    mint_time_label: string;
+    commitment_hash_label: string;
+    token_uri_label: string;
+    sbt_status_label: string;
+    sbt_status_locked: string;
+    view_bscscan: string;
+    have_proof_prompt: string;
+    switch_to_proof_tab: string;
+    guide_title: string;
+    guide_desc: string;
+    step1_title: string;
+    step1_desc: string;
+    step2_title: string;
+    step2_desc: string;
+    step3_title: string;
+    step3_desc: string;
+    google_maps_view: string;
   };
   common: {
     search: string;

@@ -1,0 +1,480 @@
+<div class="max-w-[1530px] mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+  <!-- Header Section -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5">
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-800 dark:text-white">
+          {{ 'verify_page.page_title' | translate }}
+        </h1>
+        <app-badge variant="primary" size="md" rounded="full">
+          {{ 'verify_page.badge_verifier' | translate }}
+        </app-badge>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+        {{ 'verify_page.page_subtitle' | translate }}
+      </p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="shrink-0">
+      <app-tab-group
+        [options]="tabOptions()"
+        [activeValue]="activeTab()"
+        (valueChange)="onTabChange($event)"
+        size="md"
+      />
+    </div>
+  </div>
+
+  <!-- TAB 1: VERIFY PROOF FILE (.json) -->
+  @if (activeTab() === 'proof') {
+    <div class="max-w-4xl mx-auto space-y-6">
+      <div class="app-card p-6 sm:p-8 space-y-6 rounded-[15px]">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+          <div class="space-y-1">
+            <h2 class="text-xl font-black text-slate-800 dark:text-white">
+              {{ 'evidence.verify.title' | translate }}
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-400 dark:text-slate-500">
+              {{ 'evidence.verify.subtitle' | translate }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-primary/10 text-primary font-bold">
+              BSC Testnet (Chain ID 97)
+            </span>
+          </div>
+        </div>
+
+        <!-- File Upload Area for Proof JSON -->
+        <div class="space-y-2">
+          <label class="form-label">{{ 'evidence.verify.key_file_title' | translate }}</label>
+          <div class="p-8 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-800 hover:border-primary/50 text-center space-y-3 cursor-pointer bg-slate-50/50 dark:bg-slate-900/40 relative transition-colors">
+            <input
+              type="file"
+              accept=".json,application/json"
+              (change)="onProofFileSelected($event)"
+              class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div class="w-14 h-14 rounded-full bg-primary/10 text-primary mx-auto flex items-center justify-center">
+              <app-icon name="key" class="w-7 h-7" />
+            </div>
+            <div>
+              <p class="text-sm font-bold text-slate-700 dark:text-slate-200">
+                @if (verifyProofFile()) {
+                  <span>{{ 'evidence.verify.loaded_token' | translate }} <strong>Token #{{ verifyProofFile()?.tokenId }}</strong> ({{ verifyProofFile()?.publicMetadata?.assetName }})</span>
+                } @else {
+                  <span>{{ 'evidence.verify.key_file_desc' | translate }}</span>
+                }
+              </p>
+              <p class="text-xs text-slate-400 mt-1">{{ 'evidence.verify.support_hint' | translate }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Button -->
+        <button
+          app-button
+          variant="primary"
+          size="lg"
+          class="w-full justify-center select-none"
+          [disabled]="!verifyProofFile()"
+          [loading]="isVerifying()"
+          (click)="executeVerification()"
+        >
+          <app-icon name="shield-check" class="w-5 h-5 mr-1.5" />
+          <span>{{ isVerifying() ? ('evidence.verify.verifying' | translate) : ('evidence.verify.btn_verify' | translate) }}</span>
+        </button>
+
+        <!-- Verification Results -->
+        @if (verifyResult()) {
+          @if (verifyResult()?.isValid) {
+            <!-- Match 100% -->
+            <div class="p-5 sm:p-6 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-5 animate-scale-up">
+              <div class="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 font-black text-base">
+                <app-icon name="check-circle" class="w-6 h-6 shrink-0" />
+                <span>{{ 'evidence.verify.result_valid' | translate }}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                {{ 'evidence.verify.result_valid_desc' | translate }}
+              </p>
+
+              <!-- On-chain Blockchain Verification Status -->
+              @if (onChainVerifyResult()) {
+                <div class="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  [class.bg-emerald-500/10]="onChainVerifyResult()?.isVerifiedOnChain"
+                  [class.border-emerald-500/30]="onChainVerifyResult()?.isVerifiedOnChain"
+                  [class.bg-amber-500/10]="!onChainVerifyResult()?.isVerifiedOnChain"
+                  [class.border-amber-500/30]="!onChainVerifyResult()?.isVerifiedOnChain"
+                >
+                  <div class="flex items-center gap-2.5">
+                    <app-icon [name]="onChainVerifyResult()?.isVerifiedOnChain ? 'check-circle' : 'info-circle'" class="w-5 h-5 shrink-0" [class.text-emerald-500]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-500]="!onChainVerifyResult()?.isVerifiedOnChain" />
+                    <div>
+                      <span class="font-bold block" [class.text-emerald-700]="onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-emerald-300]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-700]="!onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-amber-300]="!onChainVerifyResult()?.isVerifiedOnChain">
+                        {{ onChainVerifyResult()?.isVerifiedOnChain ? ('evidence.verify.onchain_verified' | translate) : ('evidence.verify.onchain_unverified' | translate) }}
+                      </span>
+                      @if (onChainVerifyResult()?.isVerifiedOnChain) {
+                        <span class="text-[11px] text-slate-500 font-mono">
+                          Khối: #{{ onChainVerifyResult()?.onChainTimestamp }} | Ví phát hành: {{ onChainVerifyResult()?.onChainIssuer }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                  @if (verifyProofFile()?.contractAddress) {
+                    <a
+                      [href]="'https://testnet.bscscan.com/address/' + verifyProofFile()?.contractAddress"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 font-bold text-primary hover:underline text-xs shrink-0"
+                    >
+                      <span>{{ 'evidence.verify.view_explorer' | translate }}</span>
+                      <app-icon name="external-link" class="w-3.5 h-3.5" />
+                    </a>
+                  }
+                </div>
+              }
+
+              <!-- Decoded Sensitive Data Card -->
+              <div class="p-5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/20 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <h4 class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <app-icon name="lock-open" class="w-4 h-4" />
+                    <span>{{ 'evidence.verify.revealed_title' | translate }}</span>
+                  </h4>
+                  <span class="text-[11px] text-slate-400 font-mono">
+                    Token #{{ verifyProofFile()?.tokenId }}
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <span class="text-slate-400 block font-bold mb-1">{{ 'evidence.verify.revealed_serial' | translate }}</span>
+                    <span class="font-extrabold text-slate-800 dark:text-slate-200 text-sm">
+                      {{ verifyProofFile()?.sensitivePayload?.deviceSerial || 'N/A' }}
+                    </span>
+                    @if (verifyProofFile()?.sensitivePayload?.deviceModel) {
+                      <span class="text-slate-500 block text-[11px] mt-0.5">
+                        {{ verifyProofFile()?.sensitivePayload?.deviceModel }}
+                      </span>
+                    }
+                  </div>
+
+                  <div>
+                    <span class="text-slate-400 block font-bold mb-1">{{ 'evidence.verify.revealed_gps' | translate }}</span>
+                    @if (verifyProofFile()?.sensitivePayload?.gps) {
+                      <div class="space-y-1">
+                        <span class="font-bold text-slate-800 dark:text-slate-200">
+                          Lat: {{ verifyProofFile()?.sensitivePayload?.gps?.lat }}, Lng: {{ verifyProofFile()?.sensitivePayload?.gps?.lng }}
+                        </span>
+                        <a
+                          [href]="getGoogleMapsUrl(verifyProofFile()?.sensitivePayload?.gps?.lat, verifyProofFile()?.sensitivePayload?.gps?.lng)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline block"
+                        >
+                          <span>{{ 'verify_page.google_maps_view' | translate }}</span>
+                          <app-icon name="external-link" class="w-3 h-3" />
+                        </a>
+                      </div>
+                    } @else {
+                      <span class="text-slate-400 italic">Không lưu GPS</span>
+                    }
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <span class="text-slate-400 block font-bold mb-1">{{ 'evidence.verify.revealed_notes' | translate }}</span>
+                    <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/50 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-medium">
+                      {{ verifyProofFile()?.sensitivePayload?.privateNotes || 'Không có ghi chú bí mật' }}
+                    </div>
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <span class="text-slate-400 block font-bold mb-1">{{ 'evidence.verify.revealed_salt' | translate }}</span>
+                    <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400 break-all p-2 rounded bg-slate-100 dark:bg-slate-950 block border border-slate-200/40 dark:border-slate-800/60">
+                      {{ verifyProofFile()?.sensitivePayload?.salt }}
+                    </span>
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <span class="text-slate-400 block font-bold mb-1">{{ 'evidence.verify.commitment_hash' | translate }}</span>
+                    <span class="font-mono text-xs text-emerald-600 dark:text-emerald-400 font-bold break-all p-2.5 rounded-lg bg-emerald-500/10 block border border-emerald-500/30">
+                      {{ verifyResult()?.calculatedHash }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <!-- Mismatch Warning -->
+            <div class="p-5 sm:p-6 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-3 animate-scale-up">
+              <div class="flex items-center gap-2.5 text-rose-600 dark:text-rose-400 font-black text-base">
+                <app-icon name="warning" class="w-6 h-6 shrink-0" />
+                <span>{{ 'evidence.verify.result_invalid' | translate }}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-rose-600 dark:text-rose-300">
+                {{ 'evidence.verify.result_invalid_desc' | translate }}
+              </p>
+              <div class="text-xs font-mono space-y-1 text-slate-500 p-3 rounded-lg bg-rose-500/5 border border-rose-500/20">
+                <div>{{ 'evidence.verify.expected_hash' | translate }} <span class="text-slate-700 dark:text-slate-300 font-bold">{{ verifyResult()?.expectedHash }}</span></div>
+                <div>{{ 'evidence.verify.calculated_hash' | translate }} <span class="text-rose-500 font-bold">{{ verifyResult()?.calculatedHash }}</span></div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: ON-CHAIN TOKEN LOOKUP (TRA CỨU THEO TOKEN ID) -->
+  @if (activeTab() === 'lookup') {
+    <div class="max-w-4xl mx-auto space-y-6">
+      <div class="app-card p-6 sm:p-8 space-y-6 rounded-[15px]">
+        <div class="space-y-1 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+          <h2 class="text-xl font-black text-slate-800 dark:text-white">
+            {{ 'verify_page.lookup_title' | translate }}
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 dark:text-slate-500">
+            {{ 'verify_page.lookup_subtitle' | translate }}
+          </p>
+        </div>
+
+        <!-- Token Search Input -->
+        <div class="space-y-3">
+          <label class="form-label">{{ 'verify_page.token_input_label' | translate }}</label>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="flex-1">
+              <app-custom-input
+                [placeholder]="'verify_page.token_input_placeholder' | translate"
+                [ngModel]="lookupTokenId()"
+                (ngModelChange)="lookupTokenId.set($event)"
+              />
+            </div>
+            <button
+              app-button
+              variant="primary"
+              size="md"
+              class="shrink-0 justify-center select-none"
+              [loading]="isLookingUp()"
+              (click)="executeLookup()"
+            >
+              <app-icon name="search" class="w-4 h-4 mr-1.5" />
+              <span>{{ isLookingUp() ? ('verify_page.looking_up' | translate) : ('verify_page.lookup_btn' | translate) }}</span>
+            </button>
+          </div>
+
+          <!-- Quick Samples -->
+          <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 pt-1">
+            <span class="font-semibold">{{ 'verify_page.quick_sample' | translate }}</span>
+            <button
+              type="button"
+              (click)="setSampleToken('1')"
+              class="px-2 py-0.5 rounded-md bg-primary/10 hover:bg-primary/20 text-primary font-bold transition-colors cursor-pointer"
+            >
+              Token #1 (BSC Testnet)
+            </button>
+          </div>
+        </div>
+
+        <!-- Lookup Result Display -->
+        @if (lookupResult()) {
+          @if (lookupResult()?.found) {
+            <div class="p-6 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 space-y-6 animate-scale-up">
+              <!-- Top Banner -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
+                <div class="flex items-center gap-2.5">
+                  <app-badge variant="success" size="md" rounded="full">
+                    SBT #{{ lookupResult()?.tokenId }}
+                  </app-badge>
+                  <span class="font-extrabold text-base text-slate-800 dark:text-white">
+                    {{ lookupResult()?.metadata?.name || ('Token #' + lookupResult()?.tokenId) }}
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                    <app-icon name="check-circle" class="w-3.5 h-3.5" />
+                    <span>{{ 'verify_page.token_found' | translate }}</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Content Grid: Photo + Metadata -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                <!-- IPFS Thumbnail -->
+                <div class="md:col-span-5 space-y-3">
+                  <div class="w-full h-52 rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 relative flex items-center justify-center">
+                    @if (lookupResult()?.metadata?.image) {
+                      <img
+                        [src]="toGatewayUrl(lookupResult()?.metadata?.image)"
+                        alt="Evidence Token"
+                        class="w-full h-full object-cover"
+                      />
+                    } @else {
+                      <div class="flex flex-col items-center gap-2 text-slate-400">
+                        <app-icon name="photo" class="w-10 h-10 opacity-40" />
+                        <span class="text-xs">Không có ảnh</span>
+                      </div>
+                    }
+                    <div class="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-black/75 backdrop-blur-xs text-[10px] font-mono text-white">
+                      ERC-5192 SOULBOUND
+                    </div>
+                  </div>
+
+                  @if (lookupResult()?.tokenURI) {
+                    <a
+                      [href]="toGatewayUrl(lookupResult()?.tokenURI || '')"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-xs font-bold text-primary hover:underline flex items-center gap-1.5"
+                    >
+                      <app-icon name="external-link" class="w-3.5 h-3.5" />
+                      <span>Xem Metadata IPFS Gốc ↗</span>
+                    </a>
+                  }
+                </div>
+
+                <!-- On-chain Technical Details -->
+                <div class="md:col-span-7 space-y-4 text-xs">
+                  <div>
+                    <span class="text-slate-400 block font-bold mb-0.5">{{ 'verify_page.issuer_label' | translate }}</span>
+                    <span class="font-mono text-slate-700 dark:text-slate-200 font-semibold break-all">
+                      {{ lookupResult()?.issuer }}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span class="text-slate-400 block font-bold mb-0.5">{{ 'verify_page.mint_time_label' | translate }}</span>
+                    <span class="text-slate-700 dark:text-slate-200 font-mono">
+                      {{ (lookupResult()?.blockTimestamp || 0) * 1000 | date:'dd/MM/yyyy HH:mm:ss' }} (Unix: {{ lookupResult()?.blockTimestamp }})
+                    </span>
+                  </div>
+
+                  <div>
+                    <span class="text-slate-400 block font-bold mb-0.5">{{ 'verify_page.sbt_status_label' | translate }}</span>
+                    <span class="font-bold text-primary flex items-center gap-1.5">
+                      <app-icon name="lock" class="w-4 h-4 shrink-0" />
+                      <span>{{ 'verify_page.sbt_status_locked' | translate }}</span>
+                    </span>
+                  </div>
+
+                  <div>
+                    <span class="text-slate-400 block font-bold mb-0.5">{{ 'verify_page.commitment_hash_label' | translate }}</span>
+                    <div class="p-2.5 rounded-lg bg-slate-900 text-emerald-400 font-mono text-[11px] break-all border border-emerald-500/30">
+                      {{ lookupResult()?.commitmentHash }}
+                    </div>
+                  </div>
+
+                  <!-- Prompt to verify proof -->
+                  <div class="p-3.5 rounded-xl bg-primary/10 border border-primary/20 space-y-1.5">
+                    <span class="font-bold text-primary block">
+                      {{ 'verify_page.have_proof_prompt' | translate }}
+                    </span>
+                    <p class="text-slate-600 dark:text-slate-300 text-[11px]">
+                      {{ 'verify_page.switch_to_proof_tab' | translate }}
+                    </p>
+                    <button
+                      type="button"
+                      (click)="onTabChange('proof')"
+                      class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline cursor-pointer pt-1"
+                    >
+                      <app-icon name="key" class="w-3.5 h-3.5" />
+                      <span>Chuyển Sang Tab Đối Chứng Chìa Khóa ➔</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="p-6 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center space-y-2 animate-scale-up">
+              <app-icon name="warning" class="w-8 h-8 text-amber-500 mx-auto" />
+              <h3 class="font-bold text-sm text-slate-800 dark:text-white">
+                {{ 'verify_page.token_not_found' | translate }}
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Token #{{ lookupTokenId() }} chưa được đúc hoặc không tồn tại trên Smart Contract BSC Testnet.
+              </p>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 3: STANDARDS & ARCHITECTURAL GUIDE -->
+  @if (activeTab() === 'guide') {
+    <div class="max-w-4xl mx-auto space-y-6">
+      <div class="app-card p-6 sm:p-8 space-y-6 rounded-[15px]">
+        <div class="space-y-1 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+          <h2 class="text-xl font-black text-slate-800 dark:text-white">
+            {{ 'verify_page.guide_title' | translate }}
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 dark:text-slate-500">
+            {{ 'verify_page.guide_desc' | translate }}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 space-y-2.5">
+            <span class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black text-sm">
+              1
+            </span>
+            <h3 class="font-bold text-sm text-slate-800 dark:text-white">
+              {{ 'verify_page.step1_title' | translate }}
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              {{ 'verify_page.step1_desc' | translate }}
+            </p>
+          </div>
+
+          <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 space-y-2.5">
+            <span class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400 font-black text-sm">
+              2
+            </span>
+            <h3 class="font-bold text-sm text-slate-800 dark:text-white">
+              {{ 'verify_page.step2_title' | translate }}
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              {{ 'verify_page.step2_desc' | translate }}
+            </p>
+          </div>
+
+          <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 space-y-2.5">
+            <span class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 font-black text-sm">
+              3
+            </span>
+            <h3 class="font-bold text-sm text-slate-800 dark:text-white">
+              {{ 'verify_page.step3_title' | translate }}
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              {{ 'verify_page.step3_desc' | translate }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Technical Specification Summary Card -->
+        <div class="p-5 rounded-xl bg-gradient-to-r from-primary/10 to-secondary/10 border border-primary/20 space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-primary">
+            Thông Số Kỹ Thuật Đang Hoạt Động (Production Architecture)
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700 dark:text-slate-300">
+            <div>
+              <span class="text-slate-400 block font-semibold">Chuẩn Token:</span>
+              <span class="font-mono font-bold">ERC-5192 Soulbound (Locked non-transferable)</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block font-semibold">Mạng Blockchain:</span>
+              <span class="font-mono font-bold">BNB Smart Chain Testnet (Chain ID 97)</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block font-semibold">Mạng Lưu Trữ Phân Tán:</span>
+              <span class="font-mono font-bold">IPFS via Pinata Dedicated Gateway</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block font-semibold">Mật Mã Niêm Phong:</span>
+              <span class="font-mono font-bold">Keccak256 Deterministic Canonical JSON</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

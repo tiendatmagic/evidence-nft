@@ -3,7 +3,8 @@ import { TranslationDictionary } from './i18n.types';
 export const EN_TRANSLATIONS: TranslationDictionary = {
   nav: {
     home: 'Home',
-    evidence: 'Evidence SBT',
+    evidence: 'Mint Evidence',
+    verify: 'Verify Evidence',
     about: 'About Us',
     contact: 'Contact',
     tagline: 'Soulbound Evidence'
@@ -866,7 +867,28 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
       minting: 'Sealing evidence & minting SBT...',
       success_title: 'Evidence SBT Minted Successfully!',
       success_desc: 'Secret proof key (evidence-proof-*.json) has been downloaded. Store this file securely to verify later!',
-      download_proof_btn: 'Download Proof Key File Again'
+      download_proof_btn: 'Download Proof Key File Again',
+      asset_name_required: 'Please enter asset / device name!',
+      salt_refreshed: 'Generated new random 32-byte Salt key!',
+      gps_success: 'GPS coordinates acquired successfully!',
+      gps_error: 'Unable to get GPS (Please verify location permissions in browser)',
+      download_again_success: 'Proof key file re-downloaded!',
+      public_layer_title: '1. Public Layer',
+      public_layer_desc: 'This information is stored publicly on IPFS and NFT metadata',
+      badge_public: 'Public',
+      sealed_layer_title: '2. Sealed Layer (Commit-Reveal)',
+      badge_sealed: 'Encrypted Seal',
+      lat: 'Latitude (Lat)',
+      lng: 'Longitude (Lng)',
+      accuracy: 'Accuracy',
+      wallet_required: 'Please connect wallet to mint NFT on BSC Testnet!',
+      try_verify_btn: 'Verify Evidence Now'
+    },
+    preview: {
+      title: 'Cryptographic Sealing Preview',
+      no_photo: 'No photo selected (fallback image used)',
+      hash_disclaimer: '* Any modification in GPS, Serial number or Salt will alter this hash completely.',
+      view_gateway: 'View Gateway ↗'
     },
     verify: {
       title: 'Inspect & Reveal Evidence Sealing',
@@ -887,7 +909,27 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
       revealed_serial: 'Device Serial Number:',
       revealed_notes: 'Private Notes:',
       revealed_salt: 'Verified Salt Key:',
-      commitment_hash: 'On-chain Commitment Hash:'
+      commitment_hash: 'On-chain Commitment Hash:',
+      key_file_invalid: 'JSON file is not a valid Commit-Reveal proof file format!',
+      key_file_loaded: 'Secret proof key loaded successfully!',
+      key_file_read_error: 'Unable to read JSON file!',
+      select_key_file: 'Please select an evidence-proof-*.json file first!',
+      onchain_verified: 'VERIFIED ON-CHAIN ON BSC TESTNET',
+      onchain_unverified: 'No corresponding on-chain record found',
+      support_hint: 'Supports ERC-5192 Commit-Reveal JSON proof files',
+      view_explorer: 'BscScan',
+      expected_hash: 'Expected Hash:',
+      calculated_hash: 'Calculated Hash:',
+      loaded_token: 'Loaded:'
+    },
+    modal: {
+      public_desc: 'Public Description:',
+      serial: 'Serial Number / Service Tag:',
+      gps: 'GPS Coordinates:',
+      private_notes: 'Private Internal Notes:',
+      commitment_hash: 'On-chain Commitment Hash:',
+      no_gps: 'No GPS recorded',
+      no_notes: 'No notes'
     },
     history: {
       title: 'Evidence Records Vault',
@@ -897,8 +939,45 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
       issuer: 'Issuer',
       time: 'Timestamp',
       view_btn: 'View Details',
-      delete_btn: 'Delete Local'
+      delete_btn: 'Delete Local',
+      delete_success: 'Evidence record removed from local storage.',
+      delete_title: 'Delete record'
     }
+  },
+  verify_page: {
+    page_title: 'Evidence Verification & Auditing',
+    page_subtitle: 'Cryptographic Commit-Reveal provenance verification and live on-chain lookup on BSC Testnet',
+    badge_verifier: 'Inspector Suite',
+    tab_proof: 'Proof Key (.json) Check',
+    tab_lookup: 'On-Chain Token ID Lookup',
+    tab_guide: 'ERC-5192 Standard & Workflow',
+    lookup_title: 'Inspect Evidence Directly on Blockchain',
+    lookup_subtitle: 'Enter Token ID to query Soulbound status, on-chain commitment hash, and IPFS metadata',
+    token_input_label: 'Target Token ID to inspect',
+    token_input_placeholder: 'Enter Token ID number (e.g. 1, 2...)',
+    lookup_btn: 'Lookup On BSC Testnet',
+    looking_up: 'Querying Blockchain...',
+    quick_sample: 'Quick sample:',
+    token_found: 'ON-CHAIN RECORD FOUND',
+    token_not_found: 'Token ID not found on BSC Testnet Blockchain',
+    issuer_label: 'Issuer Wallet Address:',
+    mint_time_label: 'Block Timestamp:',
+    commitment_hash_label: 'On-Chain Commitment Hash:',
+    token_uri_label: 'TokenURI (IPFS Gateway):',
+    sbt_status_label: 'Transferability Status:',
+    sbt_status_locked: 'PERMANENTLY LOCKED (ERC-5192 Soulbound - Non-Transferable)',
+    view_bscscan: 'View on BscScan Testnet ↗',
+    have_proof_prompt: 'Do you hold the secret proof file for this token?',
+    switch_to_proof_tab: 'Switch to "Proof Key Check" tab to reveal confidential payload (GPS, Serial, Notes)',
+    guide_title: 'Tamper-Proof Commit-Reveal Mechanism',
+    guide_desc: 'Powered by ERC-5192 Soulbound Token, decentralized IPFS pinning, and Keccak256 one-way hashing',
+    step1_title: '1. Sensitive Payload Commitment',
+    step1_desc: 'GPS coordinates, hardware serial, and confidential notes are combined with a 32-byte cryptographically secure Salt and hashed with Keccak256. Only this hash is sealed permanently on BSC Testnet.',
+    step2_title: '2. Secret Proof Retention',
+    step2_desc: 'The creator retains evidence-proof-*.json containing the raw payload and salt. No confidential personal data is exposed on the public blockchain, guaranteeing 100% privacy.',
+    step3_title: '3. Zero-Knowledge Integrity Verification',
+    step3_desc: 'Auditors or insurance reviewers load the proof file into the verifier. The engine recalculates the hash and compares it directly with the immutable on-chain hash. Any 1-character discrepancy triggers an instant tamper alert.',
+    google_maps_view: 'View on Google Maps ↗'
   },
   common: {
     search: 'Search',

@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 import { StateService } from '@core/services/state.service';
 import { TranslationService } from '@core/services/translation.service';
 import { ToastService } from '@core/services/toast.service';
@@ -34,6 +35,7 @@ import { TranslatePipe } from '@shared/pipes/translate.pipe';
   imports: [
     CommonModule,
     FormsModule,
+    RouterModule,
     IconComponent,
     BadgeComponent,
     ButtonComponent,
@@ -63,6 +65,7 @@ export class EvidenceComponent {
   public readonly description = signal<string>('');
   public readonly imageUrl = signal<string>('');
   public readonly imageFileName = signal<string>('');
+  public readonly rawImageFile = signal<File | null>(null);
 
   // Form Fields - Private Layer (Sealed via Commit-Reveal)
   public readonly deviceSerial = signal<string>('');
@@ -86,6 +89,14 @@ export class EvidenceComponent {
     isValid: boolean;
     calculatedHash: string;
     expectedHash: string;
+  } | null>(null);
+  public readonly onChainVerifyResult = signal<{
+    isOnChainAvailable: boolean;
+    isVerifiedOnChain?: boolean;
+    onChainIssuer?: string;
+    onChainTimestamp?: number;
+    onChainHash?: string;
+    error?: string;
   } | null>(null);
   public readonly isVerifying = signal<boolean>(false);
 
@@ -148,7 +159,7 @@ export class EvidenceComponent {
 
   public refreshSalt(): void {
     this.salt.set(this.evidenceService.generateRandomSalt());
-    this.toastService.success('Đã sinh khóa Salt ngẫu nhiên 32-byte mới!');
+    this.toastService.success(this.translationService.t('evidence.form.salt_refreshed'));
   }
 
   public async fetchGpsLocation(): Promise<void> {
@@ -156,10 +167,10 @@ export class EvidenceComponent {
     try {
       const loc = await this.evidenceService.getCurrentLocation();
       this.gps.set(loc);
-      this.toastService.success(`Đã lấy vị trí GPS: ${loc.lat}, ${loc.lng}`);
+      this.toastService.success(this.translationService.t('evidence.form.gps_success'));
     } catch (err: any) {
       this.toastService.error(
-        err?.message || 'Không thể lấy GPS (Vui lòng kiểm tra quyền truy cập vị trí trên trình duyệt)'
+        err?.message || this.translationService.t('evidence.form.gps_error')
       );
     } finally {
       this.isFetchingGps.set(false);
@@ -169,6 +180,7 @@ export class EvidenceComponent {
   public onPhotoFilesChange(files: UploadFileItem[]): void {
     if (files.length > 0 && files[0].file) {
       const file = files[0].file;
+      this.rawImageFile.set(file);
       this.imageFileName.set(file.name);
       const reader = new FileReader();
       reader.onload = () => {
@@ -176,14 +188,21 @@ export class EvidenceComponent {
       };
       reader.readAsDataURL(file);
     } else {
+      this.rawImageFile.set(null);
       this.imageUrl.set('');
       this.imageFileName.set('');
     }
   }
 
   public async onSubmitMint(): Promise<void> {
+    if (!this.stateService.isConnected()) {
+      this.toastService.warning(this.translationService.t('evidence.form.wallet_required'));
+      this.stateService.connectWallet();
+      return;
+    }
+
     if (!this.assetName().trim()) {
-      this.toastService.warning('Vui lòng nhập tên tài sản/thiết bị!');
+      this.toastService.warning(this.translationService.t('evidence.form.asset_name_required'));
       return;
     }
 
@@ -209,7 +228,11 @@ export class EvidenceComponent {
     };
 
     try {
-      const result = await this.evidenceService.mintEvidence(publicMetadata, sensitivePayload);
+      const result = await this.evidenceService.mintEvidence(
+        publicMetadata,
+        sensitivePayload,
+        this.rawImageFile() || undefined
+      );
       this.lastMintResult.set(result);
       this.toastService.success(this.translationService.t('evidence.form.success_title'));
     } catch (err: any) {
@@ -219,11 +242,15 @@ export class EvidenceComponent {
     }
   }
 
+  public toGatewayUrl(uriOrCid: string): string {
+    return this.evidenceService.toGatewayUrl(uriOrCid);
+  }
+
   public downloadProofAgain(): void {
     const mintRes = this.lastMintResult();
     if (mintRes) {
       this.evidenceService.downloadProofFile(mintRes.proofFile);
-      this.toastService.success('Đã tải lại tệp chìa khóa bí mật!');
+      this.toastService.success(this.translationService.t('evidence.form.download_again_success'));
     }
   }
 
@@ -237,39 +264,44 @@ export class EvidenceComponent {
         try {
           const parsed = JSON.parse(reader.result as string) as EvidenceProofFile;
           if (!parsed.commitmentHash || !parsed.sensitivePayload) {
-            this.toastService.error('Tệp JSON không đúng định dạng bằng chứng Commit-Reveal!');
+            this.toastService.error(this.translationService.t('evidence.verify.key_file_invalid'));
             return;
           }
           this.verifyProofFile.set(parsed);
           this.verifyResult.set(null);
-          this.toastService.success('Đã nạp tệp chìa khóa thành công!');
+          this.onChainVerifyResult.set(null);
+          this.toastService.success(this.translationService.t('evidence.verify.key_file_loaded'));
         } catch {
-          this.toastService.error('Không thể đọc tệp JSON!');
+          this.toastService.error(this.translationService.t('evidence.verify.key_file_read_error'));
         }
       };
       reader.readAsText(file);
     }
   }
 
-  public executeVerification(): void {
+  public async executeVerification(): Promise<void> {
     const proof = this.verifyProofFile();
     if (!proof) {
-      this.toastService.warning('Vui lòng chọn tệp chìa khóa evidence-proof-*.json trước!');
+      this.toastService.warning(this.translationService.t('evidence.verify.select_key_file'));
       return;
     }
 
     this.isVerifying.set(true);
-    setTimeout(() => {
+    try {
       const res = this.evidenceService.verifyProofLocally(proof);
       this.verifyResult.set(res);
-      this.isVerifying.set(false);
+
+      const onChainRes = await this.evidenceService.verifyProofOnChain(proof);
+      this.onChainVerifyResult.set(onChainRes);
 
       if (res.isValid) {
         this.toastService.success(this.translationService.t('evidence.verify.result_valid'));
       } else {
         this.toastService.error(this.translationService.t('evidence.verify.result_invalid'));
       }
-    }, 400);
+    } finally {
+      this.isVerifying.set(false);
+    }
   }
 
   public openRecordDetails(record: EvidenceRecordItem): void {
@@ -282,7 +314,7 @@ export class EvidenceComponent {
 
   public deleteRecord(id: string): void {
     this.evidenceService.deleteEvidenceRecord(id);
-    this.toastService.warning('Đã xóa bằng chứng khỏi lịch sử cục bộ.');
+    this.toastService.warning(this.translationService.t('evidence.history.delete_success'));
     if (this.selectedRecord()?.id === id) {
       this.selectedRecord.set(null);
     }

@@ -3,7 +3,8 @@ import { TranslationDictionary } from './i18n.types';
 export const VI_TRANSLATIONS: TranslationDictionary = {
   nav: {
     home: 'Trang chủ',
-    evidence: 'Bằng chứng SBT',
+    evidence: 'Tạo Bằng Chứng',
+    verify: 'Xác Thực Bằng Chứng',
     about: 'Giới thiệu',
     contact: 'Liên hệ',
     tagline: 'Bằng chứng số SBT'
@@ -866,7 +867,28 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
       minting: 'Đang tạo bằng chứng & Mint SBT...',
       success_title: 'Đã Mint Bằng Chứng SBT Thành Công!',
       success_desc: 'Tệp chìa khóa bí mật (evidence-proof-*.json) đã được tải về máy bạn. Hãy lưu giữ tệp này cẩn thận để dùng khi đối chứng!',
-      download_proof_btn: 'Tải Lại Tệp Chìa Khóa Proof'
+      download_proof_btn: 'Tải Lại Tệp Chìa Khóa Proof',
+      asset_name_required: 'Vui lòng nhập tên tài sản / thiết bị!',
+      salt_refreshed: 'Đã sinh khóa Salt ngẫu nhiên 32-byte mới!',
+      gps_success: 'Đã lấy tọa độ GPS thành công!',
+      gps_error: 'Không thể lấy GPS (Vui lòng kiểm tra quyền truy cập vị trí trên trình duyệt)',
+      download_again_success: 'Đã tải lại tệp chìa khóa bí mật!',
+      public_layer_title: '1. Dữ Liệu Công Khai (Public Layer)',
+      public_layer_desc: 'Thông tin này sẽ được lưu trữ công khai trên IPFS và Metadata của NFT',
+      badge_public: 'Công khai',
+      sealed_layer_title: '2. Dữ Liệu Niêm Phong (Commit-Reveal Layer)',
+      badge_sealed: 'Ẩn mã hóa',
+      lat: 'Vĩ độ (Lat)',
+      lng: 'Kinh độ (Lng)',
+      accuracy: 'Độ chuẩn xác',
+      wallet_required: 'Vui lòng kết nối ví để mint NFT trên BSC Testnet!',
+      try_verify_btn: 'Thử Đối Chứng Ngay'
+    },
+    preview: {
+      title: 'Niêm Phong Mật Mã (Commit Preview)',
+      no_photo: 'Chưa có ảnh (sẽ dùng ảnh minh họa)',
+      hash_disclaimer: '* Bất kỳ sự thay đổi nào dù chỉ 1 ký tự trong GPS, số Serial hoặc Salt đều sẽ làm thay đổi hoàn toàn hash này.',
+      view_gateway: 'Xem Gateway ↗'
     },
     verify: {
       title: 'Đối Chứng & Mở Khóa Niêm Phong Bằng Chứng',
@@ -887,7 +909,27 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
       revealed_serial: 'Số Serial thiết bị:',
       revealed_notes: 'Ghi chú bí mật:',
       revealed_salt: 'Khóa Salt đối chứng:',
-      commitment_hash: 'On-chain Commitment Hash:'
+      commitment_hash: 'On-chain Commitment Hash:',
+      key_file_invalid: 'Tệp JSON không đúng định dạng bằng chứng Commit-Reveal!',
+      key_file_loaded: 'Đã nạp tệp chìa khóa thành công!',
+      key_file_read_error: 'Không thể đọc tệp JSON!',
+      select_key_file: 'Vui lòng chọn tệp chìa khóa evidence-proof-*.json trước!',
+      onchain_verified: 'ĐÃ XÁC THỰC THÀNH CÔNG TRÊN BSC TESTNET',
+      onchain_unverified: 'Chưa tìm thấy bản ghi đối ứng trên Blockchain',
+      support_hint: 'Hỗ trợ tệp JSON chuẩn ERC-5192 Commit-Reveal',
+      view_explorer: 'BscScan',
+      expected_hash: 'Hash dự kiến:',
+      calculated_hash: 'Hash tính được:',
+      loaded_token: 'Đã nạp:'
+    },
+    modal: {
+      public_desc: 'Mô tả công khai:',
+      serial: 'Số Serial / Service Tag:',
+      gps: 'Tọa độ GPS:',
+      private_notes: 'Ghi chú nội bộ bí mật:',
+      commitment_hash: 'On-chain Commitment Hash:',
+      no_gps: 'Không lưu GPS',
+      no_notes: 'Không có ghi chú'
     },
     history: {
       title: 'Danh Sách Bằng Chứng Đã Lập',
@@ -897,8 +939,45 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
       issuer: 'Người phát hành',
       time: 'Thời gian',
       view_btn: 'Xem chi tiết',
-      delete_btn: 'Xóa khỏi lịch sử'
+      delete_btn: 'Xóa khỏi lịch sử',
+      delete_success: 'Đã xóa bằng chứng khỏi lịch sử cục bộ.',
+      delete_title: 'Xóa bản ghi'
     }
+  },
+  verify_page: {
+    page_title: 'Xác Thực & Thẩm Định Bằng Chứng',
+    page_subtitle: 'Đối chứng mật mã Commit-Reveal và kiểm tra dữ liệu gốc on-chain trên BSC Testnet',
+    badge_verifier: 'Hệ Thống Thẩm Định',
+    tab_proof: 'Đối Chứng Chìa Khóa (.json)',
+    tab_lookup: 'Tra Cứu Token ID On-Chain',
+    tab_guide: 'Chuẩn Mực ERC-5192 & Quy Trình',
+    lookup_title: 'Tra Cứu Bằng Chứng Trực Tiếp Trên Blockchain',
+    lookup_subtitle: 'Nhập Token ID để truy vấn trạng thái Soulbound Token, Commit Hash và siêu dữ liệu IPFS',
+    token_input_label: 'Mã Token ID cần tra cứu',
+    token_input_placeholder: 'Nhập số Token ID (VD: 1, 2...)',
+    lookup_btn: 'Tra Cứu Trên BSC Testnet',
+    looking_up: 'Đang truy vấn Blockchain...',
+    quick_sample: 'Thử mẫu nhanh:',
+    token_found: 'ĐÃ TÌM THẤY BẢN GHI ON-CHAIN',
+    token_not_found: 'Không tìm thấy Token ID này trên Blockchain BSC Testnet',
+    issuer_label: 'Ví phát hành (Issuer):',
+    mint_time_label: 'Thời gian xác thực khối:',
+    commitment_hash_label: 'Commitment Hash On-Chain:',
+    token_uri_label: 'Đường dẫn siêu dữ liệu (TokenURI):',
+    sbt_status_label: 'Trạng thái chuyển nhượng:',
+    sbt_status_locked: 'ĐÃ KHÓA VĨNH VIỄN (Soulbound Token - Không thể chuyển nhượng)',
+    view_bscscan: 'Xem trên BscScan Testnet ↗',
+    have_proof_prompt: 'Bạn sở hữu tệp bằng chứng của Token này?',
+    switch_to_proof_tab: 'Mở tab "Đối Chứng Chìa Khóa" để giải mã dữ liệu mật (GPS, Serial, Ghi chú)',
+    guide_title: 'Cơ Chế Bằng Chứng Chống Giả Mạo Commit-Reveal',
+    guide_desc: 'Sự kết hợp giữa ERC-5192 Soulbound Token, IPFS và mật mã học một chiều Keccak256',
+    step1_title: '1. Niêm phong dữ liệu nhạy cảm (Commitment)',
+    step1_desc: 'Tọa độ GPS, số Serial và ghi chú nội bộ được kết hợp với khóa Salt ngẫu nhiên 32-byte rồi băm bằng hàm Keccak256. Chuỗi Hash này được ghi cố định lên Blockchain BSC Testnet khi mint.',
+    step2_title: '2. Lưu trữ tệp chìa khóa bí mật (Secret Proof)',
+    step2_desc: 'Người tạo giữ tệp evidence-proof-*.json chứa toàn bộ thông tin gốc. Dữ liệu nhạy cảm hoàn toàn không lộ ra trên blockchain, đảm bảo tính bảo mật và riêng tư 100%.',
+    step3_title: '3. Đối chứng tính toàn vẹn (Verification)',
+    step3_desc: 'Khi cần đối chứng (bảo hiểm, bàn giao, kiểm toán), thẩm định viên nạp tệp chìa khóa vào hệ thống. Thuật toán tính toán lại hash và đối chiếu với hash on-chain. Bất kỳ sai lệch nào dù chỉ 1 ký tự sẽ lập tức bị phát hiện.',
+    google_maps_view: 'Xem vị trí trên Google Maps ↗'
   },
   common: {
     search: 'Tìm kiếm',

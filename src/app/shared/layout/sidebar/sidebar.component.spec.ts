@@ -33,7 +33,8 @@ describe('SidebarComponent', () => {
     expect(aside?.classList.contains('w-72')).toBe(true);
     expect(aside?.classList.contains('w-20')).toBe(false);
     expect(aside?.textContent).toContain('Evidence');
-    expect(aside?.textContent).toContain('Bằng chứng SBT');
+    expect(aside?.textContent).toContain('Tạo Bằng Chứng');
+    expect(aside?.textContent).toContain('Xác Thực Bằng Chứng');
   });
 
   it('should render collapsed state when isSidebarCollapsed is true', () => {
@@ -44,6 +45,6 @@ describe('SidebarComponent', () => {
     expect(aside?.classList.contains('w-20')).toBe(true);
     expect(aside?.classList.contains('w-72')).toBe(false);
     expect(aside?.textContent).not.toContain('Evidence');
-    expect(aside?.textContent).not.toContain('Bằng chứng SBT');
+    expect(aside?.textContent).not.toContain('Tạo Bằng Chứng');
   });
 });

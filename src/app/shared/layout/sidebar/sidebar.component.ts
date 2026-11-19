@@ -82,7 +82,8 @@ export class SidebarComponent implements AfterViewInit, OnDestroy {
   private routerSub?: Subscription;
 
   public readonly navItems: readonly NavItem[] = [
-    { labelKey: 'nav.evidence', path: '/evidence', icon: 'shield-check', exact: true }
+    { labelKey: 'nav.evidence', path: '/evidence', icon: 'shield', exact: false },
+    { labelKey: 'nav.verify', path: '/verify', icon: 'shield-check', exact: false }
   ];
 
   constructor() {

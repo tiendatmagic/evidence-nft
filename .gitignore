@@ -41,6 +41,11 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 
+# Environment files
+.env
+.env.*
+!.env.example
+
 # Agent files
 .agent/
 .agents/
