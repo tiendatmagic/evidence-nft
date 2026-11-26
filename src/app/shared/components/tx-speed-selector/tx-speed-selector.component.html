@@ -1,10 +1,10 @@
 <div class="select-none">
-  <div class="flex items-center justify-between mb-2 h-5 select-none">
-    <span class="form-label !mb-0">{{ 'tx_speed.label' | translate }}</span>
+  <div class="flex items-center justify-between gap-2 mb-2 h-5 select-none">
+    <span class="form-label !mb-0 whitespace-nowrap">{{ 'tx_speed.label' | translate }}</span>
     @if (stateService.txSpeed() === 'fast') {
-      <app-badge variant="primary" size="sm" rounded="md">1.5x</app-badge>
+      <app-badge variant="primary" size="sm" rounded="md" class="shrink-0">1.5x</app-badge>
     } @else if (stateService.txSpeed() === 'custom') {
-      <app-badge variant="primary" size="sm" rounded="md">{{ stateService.gasMultiplier() }}x</app-badge>
+      <app-badge variant="primary" size="sm" rounded="md" class="shrink-0">{{ stateService.gasMultiplier() }}x</app-badge>
     }
   </div>
 
@@ -13,6 +13,7 @@
     [activeValue]="stateService.txSpeed()"
     (valueChange)="stateService.txSpeed.set($event)"
     containerClass="bg-slate-100/80 dark:!bg-slate-900 border-slate-200/50 dark:!border-slate-800/60"
+    buttonClass="!px-2.5"
   ></app-tab-group>
 
   @if (stateService.txSpeed() === 'custom') {

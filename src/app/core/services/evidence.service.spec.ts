@@ -126,4 +126,65 @@ describe('EvidenceService', () => {
     service.deleteEvidenceRecord('test-id-123');
     expect(service.evidenceList().some((r) => r.id === 'test-id-123')).toBe(false);
   });
+
+  it('should compute deterministic SHA-256 hash for files and include customFields in commitment', async () => {
+    const blob = new Blob(['evidence-video-bytes'], { type: 'video/mp4' });
+    const fileSha256 = await service.calculateFileSha256(blob);
+    expect(fileSha256.startsWith('0x')).toBe(true);
+    expect(fileSha256.length).toBe(66);
+
+    const basePayload: SensitiveEvidencePayload = {
+      salt: '0x3333333333333333333333333333333333333333333333333333333333333333',
+      deviceSerial: 'SN-001',
+      privateNotes: 'Base note',
+      clientTimestamp: 1700000000000
+    };
+
+    const withCustomFields: SensitiveEvidencePayload = {
+      ...basePayload,
+      customFields: service.normalizeCustomFields([
+        {
+          id: 'cf_1',
+          label: 'Unboxing Video',
+          type: 'video',
+          value: 'unboxing.mp4',
+          fileMeta: {
+            name: 'unboxing.mp4',
+            size: blob.size,
+            mimeType: 'video/mp4',
+            sha256: fileSha256
+          }
+        }
+      ])
+    };
+
+    const hashWithoutCustom = service.calculateCommitmentHash(basePayload);
+    const hashWithCustom = service.calculateCommitmentHash(withCustomFields);
+    expect(hashWithCustom).not.toBe(hashWithoutCustom);
+  });
+
+  it('should extract processLink from token metadata properties', () => {
+    const metadata = {
+      name: 'Evidence SBT: Laptop',
+      properties: {
+        processLink: {
+          rootTokenId: '1',
+          parentTokenId: '1',
+          stepIndex: 1,
+          stageType: 'incident',
+          stageLabel: 'Screen cracked',
+          prevCommitmentHash: '0xabc',
+          prevBlockTimestamp: 1700000000
+        }
+      }
+    };
+
+    const link = service.extractProcessLink(metadata);
+    expect(link).toBeTruthy();
+    expect(link?.rootTokenId).toBe('1');
+    expect(link?.parentTokenId).toBe('1');
+    expect(link?.stepIndex).toBe(1);
+    expect(link?.stageType).toBe('incident');
+    expect(link?.prevCommitmentHash).toBe('0xabc');
+  });
 });

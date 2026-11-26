@@ -2,22 +2,22 @@
   <!-- Header Section -->
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div class="space-y-1">
-      <div class="flex items-center gap-2.5">
-        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-800 dark:text-white">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
           {{ 'evidence.page_title' | translate }}
         </h1>
-        <app-badge variant="primary" size="md" rounded="full">
+        <span class="text-xs font-mono text-slate-500 dark:text-slate-400">
           {{ 'evidence.badge_sbt' | translate }}
-        </app-badge>
+        </span>
         <a
           routerLink="/verify"
-          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 hover:bg-primary/20 text-primary transition-colors cursor-pointer select-none ml-1"
+          class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-primary hover:opacity-80 transition-[opacity] duration-150 cursor-pointer select-none"
         >
-          <app-icon name="shield-check" class="w-3.5 h-3.5" />
-          <span>{{ 'nav.verify' | translate }} ↗</span>
+          <span>{{ 'nav.verify' | translate }}</span>
+          <app-icon name="arrow-up-right" class="w-3.5 h-3.5" />
         </a>
       </div>
-      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
         {{ 'evidence.page_subtitle' | translate }}
       </p>
     </div>
@@ -36,34 +36,177 @@
   <!-- TAB 1: CREATE EVIDENCE / MINT SBT -->
   @if (activeTab() === 'create') {
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-      <!-- Left Column: Form Controls (Public & Private Layers) -->
+      <!-- Left Column: Form Controls (Process Mode, Public & Private Layers) -->
       <div class="lg:col-span-7 space-y-6">
+        <!-- Process Timeline Mode Card -->
+        <div class="app-card p-5 sm:p-6 space-y-4 rounded-[15px]">
+          <div class="flex items-center gap-2.5">
+            <app-icon name="route" class="w-5 h-5 text-primary shrink-0" />
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white">
+              {{ 'evidence.form.process_mode_title' | translate }}
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              (click)="setProcessMode('root')"
+              class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold border whitespace-nowrap truncate text-center cursor-pointer select-none"
+              [class.bg-primary]="processMode() === 'root'"
+              [class.text-white]="processMode() === 'root'"
+              [class.border-primary]="processMode() === 'root'"
+              [class.bg-slate-100]="processMode() !== 'root'"
+              [class.dark:bg-slate-950/60]="processMode() !== 'root'"
+              [class.text-slate-700]="processMode() !== 'root'"
+              [class.dark:text-slate-300]="processMode() !== 'root'"
+              [class.border-slate-200/60]="processMode() !== 'root'"
+              [class.dark:border-slate-800/60]="processMode() !== 'root'"
+            >
+              {{ 'evidence.form.process_mode_root' | translate }}
+            </button>
+            <button
+              type="button"
+              (click)="setProcessMode('append')"
+              class="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold border whitespace-nowrap truncate text-center cursor-pointer select-none"
+              [class.bg-primary]="processMode() === 'append'"
+              [class.text-white]="processMode() === 'append'"
+              [class.border-primary]="processMode() === 'append'"
+              [class.bg-slate-100]="processMode() !== 'append'"
+              [class.dark:bg-slate-950/60]="processMode() !== 'append'"
+              [class.text-slate-700]="processMode() !== 'append'"
+              [class.dark:text-slate-300]="processMode() !== 'append'"
+              [class.border-slate-200/60]="processMode() !== 'append'"
+              [class.dark:border-slate-800/60]="processMode() !== 'append'"
+            >
+              {{ 'evidence.form.process_mode_append' | translate }}
+            </button>
+          </div>
+
+          @if (processMode() === 'append') {
+            <div class="space-y-4 pt-1">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                @if (parentVaultOptions().length > 0) {
+                  <div class="form-field">
+                    <label class="form-label">{{ 'evidence.form.process_parent_select_label' | translate }}</label>
+                    <app-custom-select
+                      [options]="parentVaultOptions()"
+                      valueKey="value"
+                      labelKey="label"
+                      [placeholder]="'evidence.form.process_parent_select_placeholder' | translate"
+                      [value]="selectedParentContext()?.tokenId || ''"
+                      (valueChange)="selectParentFromVault($event)"
+                    />
+                  </div>
+                }
+
+                <div class="form-field" [class.sm:col-span-2]="parentVaultOptions().length === 0">
+                  <label class="form-label">{{ 'evidence.form.process_parent_id_label' | translate }}</label>
+                  <div class="flex items-center gap-2">
+                    <div class="flex-1 min-w-0">
+                      <app-custom-input
+                        [placeholder]="'evidence.form.process_parent_id_placeholder' | translate"
+                        [ngModel]="parentTokenIdInput()"
+                        (ngModelChange)="parentTokenIdInput.set($event)"
+                        (enter)="loadParentFromChain()"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      app-button
+                      variant="secondary"
+                      size="sm"
+                      class="shrink-0 h-[42px] whitespace-nowrap select-none"
+                      [loading]="isLoadingParent()"
+                      (click)="loadParentFromChain()"
+                    >
+                      <span>{{ isLoadingParent() ? ('evidence.form.process_parent_loading' | translate) : ('evidence.form.process_parent_load_btn' | translate) }}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              @if (selectedParentContext(); as parent) {
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2 min-w-0">
+                      <app-badge variant="primary" size="sm" rounded="full">
+                        {{ 'evidence.form.process_linked_badge' | translate:{ parent: parent.tokenId, step: parent.nextStepIndex } }}
+                      </app-badge>
+                      <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                        {{ parent.assetName }}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      (click)="clearParentLink()"
+                      class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer select-none"
+                    >
+                      {{ 'evidence.form.process_clear_link' | translate }}
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="form-field">
+                      <label class="form-label">{{ 'evidence.form.process_stage_label' | translate }}</label>
+                      <app-custom-select
+                        [options]="stageOptions()"
+                        valueKey="value"
+                        labelKey="label"
+                        [value]="stageType()"
+                        (valueChange)="stageType.set($event)"
+                      />
+                    </div>
+                    <div class="form-field">
+                      <label class="form-label">{{ 'evidence.form.process_stage_name_label' | translate }}</label>
+                      <app-custom-input
+                        [placeholder]="'evidence.form.process_stage_name_placeholder' | translate"
+                        [ngModel]="stageLabel()"
+                        (ngModelChange)="stageLabel.set($event)"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+                      {{ 'evidence.form.process_prev_hash_label' | translate }}
+                    </span>
+                    <div class="font-mono text-xs tabular-nums text-emerald-700 dark:text-emerald-400 break-all p-3 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60">
+                      {{ parent.commitmentHash }}
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
         <!-- Public Layer Card -->
         <div class="app-card p-5 sm:p-6 space-y-5 rounded-[15px]">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <app-icon name="photo" class="w-4 h-4" />
-              </span>
-              <div>
-                <h2 class="text-base font-bold text-slate-800 dark:text-white">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <app-icon name="photo" class="w-5 h-5 text-slate-500 dark:text-slate-400 mt-0.5 shrink-0" />
+              <div class="space-y-1">
+                <h2 class="text-base font-semibold text-slate-900 dark:text-white">
                   {{ 'evidence.form.public_layer_title' | translate }}
                 </h2>
-                <p class="text-xs text-slate-400 dark:text-slate-500">
+                <p class="text-xs text-slate-500 dark:text-slate-400">
                   {{ 'evidence.form.public_layer_desc' | translate }}
                 </p>
               </div>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-3 shrink-0 text-xs font-mono text-slate-500 dark:text-slate-400">
               @if (evidenceService.ipfsService.isIpfsConfigured()) {
-                <app-badge variant="success" size="sm" rounded="full">IPFS Pinata</app-badge>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  <span>IPFS Pinata</span>
+                </span>
               }
-              <app-badge variant="info" size="sm" rounded="full">{{ 'evidence.form.badge_public' | translate }}</app-badge>
+              <span>{{ 'evidence.form.badge_public' | translate }}</span>
             </div>
           </div>
 
           <!-- Asset Name -->
-          <div class="form-field space-y-1.5">
+          <div class="form-field">
             <label class="form-label">{{ 'evidence.form.asset_name' | translate }}</label>
             <app-custom-input
               [placeholder]="'evidence.form.asset_name_placeholder' | translate"
@@ -73,7 +216,7 @@
           </div>
 
           <!-- Category -->
-          <div class="form-field space-y-1.5">
+          <div class="form-field">
             <label class="form-label">{{ 'evidence.form.category' | translate }}</label>
             <app-custom-select
               [options]="categoryOptions()"
@@ -85,7 +228,7 @@
           </div>
 
           <!-- Public Description -->
-          <div class="form-field space-y-1.5">
+          <div class="form-field">
             <label class="form-label">{{ 'evidence.form.description' | translate }}</label>
             <app-custom-input
               type="textarea"
@@ -97,7 +240,7 @@
           </div>
 
           <!-- Photo Upload -->
-          <div class="form-field space-y-1.5">
+          <div class="form-field">
             <label class="form-label">{{ 'evidence.form.photo_title' | translate }}</label>
             <app-file-upload
               variant="dropzone"
@@ -112,46 +255,46 @@
         </div>
 
         <!-- Private Layer Card (Commit-Reveal Sealed) -->
-        <div class="app-card p-5 sm:p-6 space-y-5 rounded-[15px] border-primary/20 dark:border-primary/30">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="w-8 h-8 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400">
-                <app-icon name="lock" class="w-4 h-4" />
-              </span>
-              <div>
-                <h2 class="text-base font-bold text-slate-800 dark:text-white">
+        <div class="app-card p-5 sm:p-6 space-y-5 rounded-[15px]">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <app-icon name="lock" class="w-5 h-5 text-slate-500 dark:text-slate-400 mt-0.5 shrink-0" />
+              <div class="space-y-1">
+                <h2 class="text-base font-semibold text-slate-900 dark:text-white">
                   {{ 'evidence.form.sealed_layer_title' | translate }}
                 </h2>
-                <p class="text-xs text-slate-400 dark:text-slate-500">
+                <p class="text-xs text-slate-500 dark:text-slate-400">
                   {{ 'evidence.form.private_desc' | translate }}
                 </p>
               </div>
             </div>
-            <app-badge variant="secondary" size="sm" rounded="full">{{ 'evidence.form.badge_sealed' | translate }}</app-badge>
+            <span class="text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0">
+              {{ 'evidence.form.badge_sealed' | translate }}
+            </span>
           </div>
 
           <!-- GPS Coordinates Field -->
-          <div class="form-field space-y-1.5">
-            <div class="flex items-center justify-between">
+          <div class="form-field">
+            <div class="flex items-center justify-between gap-2">
               <label class="form-label">{{ 'evidence.form.gps_title' | translate }}</label>
               <button
                 type="button"
                 (click)="fetchGpsLocation()"
                 [disabled]="isFetchingGps()"
-                class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline cursor-pointer select-none"
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:opacity-80 transition-[opacity] duration-150 cursor-pointer select-none"
               >
-                <app-icon name="sparkles" class="w-3.5 h-3.5" />
+                <app-icon name="globe" class="w-4 h-4" />
                 <span>{{ isFetchingGps() ? ('evidence.form.gps_fetching' | translate) : ('evidence.form.gps_get_btn' | translate) }}</span>
               </button>
             </div>
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between">
               @if (gps()) {
-                <div class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  <app-icon name="check-circle" class="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>{{ 'evidence.form.lat' | translate }}: <strong>{{ gps()?.lat }}</strong> | {{ 'evidence.form.lng' | translate }}: <strong>{{ gps()?.lng }}</strong> ({{ 'evidence.form.accuracy' | translate }}: ±{{ gps()?.accuracy }}m)</span>
+                <div class="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 tabular-nums">
+                  <app-icon name="check-circle" class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{{ 'evidence.form.lat' | translate }}: <strong class="font-semibold">{{ gps()?.lat }}</strong> | {{ 'evidence.form.lng' | translate }}: <strong class="font-semibold">{{ gps()?.lng }}</strong> ({{ 'evidence.form.accuracy' | translate }}: ±{{ gps()?.accuracy }}m)</span>
                 </div>
               } @else {
-                <span class="text-xs text-slate-400 dark:text-slate-500">
+                <span class="text-xs text-slate-500 dark:text-slate-400">
                   {{ 'evidence.form.gps_not_set' | translate }}
                 </span>
               }
@@ -160,7 +303,7 @@
 
           <!-- Serial Number & Model -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="form-field space-y-1.5">
+            <div class="form-field">
               <label class="form-label">{{ 'evidence.form.serial_number' | translate }}</label>
               <app-custom-input
                 [placeholder]="'evidence.form.serial_placeholder' | translate"
@@ -168,7 +311,7 @@
                 (ngModelChange)="deviceSerial.set($event)"
               />
             </div>
-            <div class="form-field space-y-1.5">
+            <div class="form-field">
               <label class="form-label">{{ 'evidence.form.device_model' | translate }}</label>
               <app-custom-input
                 [placeholder]="'evidence.form.device_model_placeholder' | translate"
@@ -179,7 +322,7 @@
           </div>
 
           <!-- Private Notes -->
-          <div class="form-field space-y-1.5">
+          <div class="form-field">
             <label class="form-label">{{ 'evidence.form.private_notes' | translate }}</label>
             <app-custom-input
               type="textarea"
@@ -190,20 +333,257 @@
             />
           </div>
 
+          <!-- Custom Sealed Fields Builder -->
+          <div class="space-y-3 pt-1">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="space-y-0.5 min-w-0">
+                <div class="flex items-center gap-2">
+                  <label class="form-label">{{ 'evidence.form.custom_fields_title' | translate }}</label>
+                  @if (customFields().length > 0) {
+                    <app-badge variant="primary" size="sm" rounded="full">{{ customFields().length }}</app-badge>
+                  }
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  {{ 'evidence.form.custom_fields_desc' | translate }}
+                </p>
+              </div>
+              <button
+                type="button"
+                app-button
+                variant="secondary"
+                size="sm"
+                class="self-start sm:self-auto shrink-0 whitespace-nowrap select-none"
+                (click)="addCustomField('text')"
+              >
+                <app-icon name="plus" class="w-3.5 h-3.5 mr-1" />
+                <span>{{ 'evidence.form.custom_fields_add' | translate }}</span>
+              </button>
+            </div>
+
+            <!-- Quick Type Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                (click)="addCustomField('text')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-primary/10 text-slate-700 hover:text-primary dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-primary/20 border border-slate-200/60 dark:border-slate-800/60 whitespace-nowrap cursor-pointer select-none"
+              >
+                <app-icon name="plus" class="w-3.5 h-3.5" />
+                <span>{{ 'evidence.form.field_type_text' | translate }}</span>
+              </button>
+              <button
+                type="button"
+                (click)="addCustomField('datetime')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-primary/10 text-slate-700 hover:text-primary dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-primary/20 border border-slate-200/60 dark:border-slate-800/60 whitespace-nowrap cursor-pointer select-none"
+              >
+                <app-icon name="calendar" class="w-3.5 h-3.5" />
+                <span>{{ 'evidence.form.field_type_datetime' | translate }}</span>
+              </button>
+              <button
+                type="button"
+                (click)="addCustomField('image')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-primary/10 text-slate-700 hover:text-primary dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-primary/20 border border-slate-200/60 dark:border-slate-800/60 whitespace-nowrap cursor-pointer select-none"
+              >
+                <app-icon name="photo" class="w-3.5 h-3.5" />
+                <span>{{ 'evidence.form.field_type_image' | translate }}</span>
+              </button>
+              <button
+                type="button"
+                (click)="addCustomField('video')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-primary/10 text-slate-700 hover:text-primary dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-primary/20 border border-slate-200/60 dark:border-slate-800/60 whitespace-nowrap cursor-pointer select-none"
+              >
+                <app-icon name="camera" class="w-3.5 h-3.5" />
+                <span>{{ 'evidence.form.field_type_video' | translate }}</span>
+              </button>
+              <button
+                type="button"
+                (click)="addCustomField('file')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-primary/10 text-slate-700 hover:text-primary dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-primary/20 border border-slate-200/60 dark:border-slate-800/60 whitespace-nowrap cursor-pointer select-none"
+              >
+                <app-icon name="file-text" class="w-3.5 h-3.5" />
+                <span>{{ 'evidence.form.field_type_file' | translate }}</span>
+              </button>
+            </div>
+
+            @if (customFields().length === 0) {
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-dashed border-slate-200/80 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 text-center">
+                {{ 'evidence.form.custom_fields_empty' | translate }}
+              </div>
+            } @else {
+              <div class="space-y-3">
+                @for (field of customFields(); track field.id) {
+                  <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-3">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                      <div class="flex-1 min-w-0">
+                        <app-custom-input
+                          [placeholder]="'evidence.form.custom_field_label_placeholder' | translate"
+                          [ngModel]="field.label"
+                          (ngModelChange)="updateCustomFieldLabel(field.id, $event)"
+                        />
+                      </div>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <div class="flex-1 sm:w-44">
+                          <app-custom-select
+                            [options]="customFieldTypeOptions()"
+                            valueKey="value"
+                            labelKey="label"
+                            [value]="field.type"
+                            (valueChange)="updateCustomFieldType(field.id, $event)"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          (click)="removeCustomField(field.id)"
+                          [title]="'evidence.form.custom_field_remove' | translate"
+                          class="h-[42px] px-3 rounded-xl border border-slate-200/60 dark:border-slate-800/60 bg-white dark:bg-slate-900 text-rose-500 hover:bg-rose-500/10 flex items-center justify-center shrink-0 cursor-pointer select-none"
+                        >
+                          <app-icon name="trash" class="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    @switch (field.type) {
+                      @case ('text') {
+                        <app-custom-input
+                          type="text"
+                          [placeholder]="'evidence.form.custom_field_value_placeholder' | translate"
+                          [ngModel]="field.value"
+                          (ngModelChange)="updateCustomFieldValue(field.id, $event)"
+                        />
+                      }
+                      @case ('textarea') {
+                        <app-custom-input
+                          type="textarea"
+                          [rows]="2"
+                          [placeholder]="'evidence.form.custom_field_value_placeholder' | translate"
+                          [ngModel]="field.value"
+                          (ngModelChange)="updateCustomFieldValue(field.id, $event)"
+                        />
+                      }
+                      @case ('number') {
+                        <app-custom-input
+                          type="number"
+                          [placeholder]="'evidence.form.custom_field_number_placeholder' | translate"
+                          [ngModel]="field.value"
+                          (ngModelChange)="updateCustomFieldValue(field.id, $event)"
+                        />
+                      }
+                      @case ('datetime') {
+                        <app-custom-date-picker
+                          [enableTime]="true"
+                          [placeholder]="'evidence.form.custom_field_date_placeholder' | translate"
+                          [value]="field.value"
+                          (valueChange)="updateCustomFieldValue(field.id, $event)"
+                        />
+                      }
+                      @case ('image') {
+                        <div class="space-y-2">
+                          <app-file-upload
+                            variant="horizontal"
+                            accept="image/*"
+                            [multiple]="false"
+                            [maxSizeMB]="10"
+                            [title]="'evidence.form.field_type_image' | translate"
+                            [subtitle]="'evidence.form.custom_field_file_hint' | translate"
+                            icon="photo"
+                            (filesChange)="onCustomFieldFilesChange(field.id, $event)"
+                          />
+                          @if (field.isHashing) {
+                            <div class="text-xs text-primary font-medium flex items-center gap-1.5">
+                              <app-icon name="spinner" class="w-3.5 h-3.5 animate-spin" />
+                              <span>{{ 'evidence.form.custom_field_hashing' | translate }}</span>
+                            </div>
+                          } @else if (field.fileMeta?.sha256) {
+                            <div class="p-3 rounded-lg bg-slate-100 dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 font-mono text-xs tabular-nums break-all border border-slate-200/60 dark:border-slate-800/60 space-y-1">
+                              <div class="text-xs font-sans text-slate-500 dark:text-slate-400 font-medium">
+                                {{ 'evidence.form.custom_field_sha256' | translate }} ({{ formatFileSize(field.fileMeta?.size || 0) }})
+                              </div>
+                              <div>{{ field.fileMeta?.sha256 }}</div>
+                            </div>
+                          }
+                        </div>
+                      }
+                      @case ('video') {
+                        <div class="space-y-2">
+                          <app-file-upload
+                            variant="horizontal"
+                            accept="video/*"
+                            [multiple]="false"
+                            [maxSizeMB]="50"
+                            [title]="'evidence.form.field_type_video' | translate"
+                            [subtitle]="'evidence.form.custom_field_file_hint' | translate"
+                            icon="camera"
+                            (filesChange)="onCustomFieldFilesChange(field.id, $event)"
+                          />
+                          @if (field.previewUrl) {
+                            <video
+                              [src]="field.previewUrl"
+                              controls
+                              class="w-full max-h-56 rounded-xl bg-slate-950 border border-slate-200/60 dark:border-slate-800/60"
+                            ></video>
+                          }
+                          @if (field.isHashing) {
+                            <div class="text-xs text-primary font-medium flex items-center gap-1.5">
+                              <app-icon name="spinner" class="w-3.5 h-3.5 animate-spin" />
+                              <span>{{ 'evidence.form.custom_field_hashing' | translate }}</span>
+                            </div>
+                          } @else if (field.fileMeta?.sha256) {
+                            <div class="p-3 rounded-lg bg-slate-100 dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 font-mono text-xs tabular-nums break-all border border-slate-200/60 dark:border-slate-800/60 space-y-1">
+                              <div class="text-xs font-sans text-slate-500 dark:text-slate-400 font-medium">
+                                {{ 'evidence.form.custom_field_sha256' | translate }} ({{ formatFileSize(field.fileMeta?.size || 0) }})
+                              </div>
+                              <div>{{ field.fileMeta?.sha256 }}</div>
+                            </div>
+                          }
+                        </div>
+                      }
+                      @case ('file') {
+                        <div class="space-y-2">
+                          <app-file-upload
+                            variant="horizontal"
+                            accept="*"
+                            [multiple]="false"
+                            [maxSizeMB]="20"
+                            [title]="'evidence.form.field_type_file' | translate"
+                            [subtitle]="'evidence.form.custom_field_file_hint' | translate"
+                            icon="file-text"
+                            (filesChange)="onCustomFieldFilesChange(field.id, $event)"
+                          />
+                          @if (field.isHashing) {
+                            <div class="text-xs text-primary font-medium flex items-center gap-1.5">
+                              <app-icon name="spinner" class="w-3.5 h-3.5 animate-spin" />
+                              <span>{{ 'evidence.form.custom_field_hashing' | translate }}</span>
+                            </div>
+                          } @else if (field.fileMeta?.sha256) {
+                            <div class="p-3 rounded-lg bg-slate-100 dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 font-mono text-xs tabular-nums break-all border border-slate-200/60 dark:border-slate-800/60 space-y-1">
+                              <div class="text-xs font-sans text-slate-500 dark:text-slate-400 font-medium">
+                                {{ 'evidence.form.custom_field_sha256' | translate }} ({{ formatFileSize(field.fileMeta?.size || 0) }})
+                              </div>
+                              <div>{{ field.fileMeta?.sha256 }}</div>
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
           <!-- Secret Salt Key -->
-          <div class="form-field space-y-1.5">
-            <div class="flex items-center justify-between">
+          <div class="form-field">
+            <div class="flex items-center justify-between gap-2">
               <label class="form-label">{{ 'evidence.form.salt_title' | translate }}</label>
               <button
                 type="button"
                 (click)="refreshSalt()"
-                class="inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-primary transition-colors cursor-pointer select-none"
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-primary cursor-pointer select-none"
               >
                 <app-icon name="refresh" class="w-3.5 h-3.5" />
                 <span>{{ 'evidence.form.salt_refresh' | translate }}</span>
               </button>
             </div>
-            <div class="font-mono text-xs p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-slate-600 dark:text-slate-300 break-all select-all">
+            <div class="font-mono text-xs tabular-nums p-3 rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 text-slate-700 dark:text-slate-300 break-all select-all">
               {{ salt() }}
             </div>
           </div>
@@ -213,39 +593,39 @@
       <!-- Right Column: Cryptographic Preview & Mint Trigger -->
       <div class="lg:col-span-5 space-y-6 sticky top-24">
         <!-- Live Cryptographic Sealing Preview -->
-        <div class="app-card p-5 sm:p-6 space-y-5 rounded-[15px] bg-gradient-to-b from-white to-slate-50/50 dark:from-slate-900 dark:to-slate-950">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div class="app-card p-5 sm:p-6 space-y-5 rounded-[15px]">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-slate-900 dark:text-white">
               {{ 'evidence.preview.title' | translate }}
             </h3>
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-xs font-mono text-slate-500 dark:text-slate-400">keccak256</span>
           </div>
 
           <!-- Photo Thumbnail Preview -->
-          <div class="relative w-full h-44 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+          <div class="relative w-full h-44 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 flex items-center justify-center">
             @if (imageUrl()) {
               <img [src]="imageUrl()" alt="Evidence Preview" class="w-full h-full object-cover" />
             } @else {
-              <div class="flex flex-col items-center gap-2 text-slate-400">
-                <app-icon name="photo" class="w-8 h-8 opacity-40" />
+              <div class="flex flex-col items-center gap-2 text-slate-400 dark:text-slate-500">
+                <app-icon name="photo" class="w-8 h-8 opacity-50" />
                 <span class="text-xs">{{ 'evidence.preview.no_photo' | translate }}</span>
               </div>
             }
-            <div class="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-black/70 backdrop-blur-xs text-[10px] font-mono text-white">
-              SOULBOUND NON-TRANSFERABLE
+            <div class="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-slate-950/75 text-xs font-mono text-white">
+              {{ 'evidence.preview.soulbound_tag' | translate }}
             </div>
           </div>
 
           <!-- Realtime Keccak256 Hash Display -->
           <div class="space-y-2">
-            <div class="flex items-center justify-between text-xs font-bold text-slate-400">
-              <span>ON-CHAIN COMMITMENT HASH</span>
-              <span class="text-[10px] text-primary">keccak256</span>
+            <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+              <span>{{ 'evidence.preview.commitment_label' | translate }}</span>
+              <span class="font-mono text-primary">SHA3 / Keccak256</span>
             </div>
-            <div class="p-3 rounded-xl bg-slate-900 text-emerald-400 font-mono text-xs break-all border border-emerald-500/30 shadow-inner">
+            <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-950/60 text-slate-800 dark:text-slate-200 font-mono text-xs tabular-nums break-all border border-slate-200/60 dark:border-slate-800/60">
               {{ liveCommitmentHash() }}
             </div>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 italic">
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               {{ 'evidence.preview.hash_disclaimer' | translate }}
             </p>
           </div>
@@ -278,24 +658,25 @@
 
           <!-- Success Alert & Proof Download -->
           @if (lastMintResult()) {
-            <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
-              <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+            <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-3 animate-fadeIn">
+              <div class="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-semibold text-sm">
                 <app-icon name="check-circle" class="w-5 h-5 shrink-0" />
                 <span>{{ 'evidence.form.success_title' | translate }}</span>
               </div>
-              <p class="text-xs text-slate-600 dark:text-slate-300">
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 {{ 'evidence.form.success_desc' | translate }}
               </p>
               @if (lastMintResult()?.record?.publicMetadata?.imageIpfsCid) {
-                <div class="text-[11px] font-mono p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-between">
+                <div class="text-xs font-mono p-3 rounded-lg bg-white/70 dark:bg-slate-950/60 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2">
                   <span class="truncate">IPFS: {{ lastMintResult()?.record?.publicMetadata?.imageIpfsCid }}</span>
                   <a
                     [href]="toGatewayUrl(lastMintResult()?.record?.publicMetadata?.imageUrl || '')"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="font-bold underline shrink-0 ml-2"
+                    class="inline-flex items-center gap-1 font-sans font-medium underline shrink-0"
                   >
-                    {{ 'evidence.preview.view_gateway' | translate }}
+                    <span>{{ 'evidence.preview.view_gateway' | translate }}</span>
+                    <app-icon name="arrow-up-right" class="w-3.5 h-3.5" />
                   </a>
                 </div>
               }
@@ -314,9 +695,18 @@
                   class="btn btn-outline btn-sm flex-1 justify-center select-none"
                 >
                   <app-icon name="shield-check" class="w-4 h-4 mr-1.5" />
-                  <span>{{ 'nav.verify' | translate }} ↗</span>
+                  <span>{{ 'nav.verify' | translate }}</span>
+                  <app-icon name="arrow-up-right" class="w-3.5 h-3.5" />
                 </a>
               </div>
+              <button
+                type="button"
+                (click)="appendNextFromMintResult()"
+                class="btn btn-primary btn-sm w-full justify-center select-none"
+              >
+                <app-icon name="route" class="w-4 h-4 mr-1.5" />
+                <span>{{ 'evidence.form.process_append_next_btn' | translate }}</span>
+              </button>
             </div>
           }
         </div>
@@ -324,15 +714,15 @@
     </div>
   }
 
-  <!-- TAB 2: VERIFY & REVEAL (XÁC MINH & ĐỐI CHỨNG) -->
+  <!-- TAB 2: VERIFY & REVEAL -->
   @if (activeTab() === 'verify') {
     <div class="max-w-3xl mx-auto space-y-6">
       <div class="app-card p-6 sm:p-8 space-y-6 rounded-[15px]">
         <div class="space-y-1">
-          <h2 class="text-xl font-black text-slate-800 dark:text-white">
+          <h2 class="text-lg font-semibold text-slate-900 dark:text-white">
             {{ 'evidence.verify.title' | translate }}
           </h2>
-          <p class="text-sm text-slate-400 dark:text-slate-500">
+          <p class="text-sm text-slate-500 dark:text-slate-400">
             {{ 'evidence.verify.subtitle' | translate }}
           </p>
         </div>
@@ -340,25 +730,25 @@
         <!-- File Upload for Proof JSON -->
         <div class="space-y-2">
           <label class="form-label">{{ 'evidence.verify.key_file_title' | translate }}</label>
-          <div class="p-6 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-800 hover:border-primary/50 text-center space-y-3 cursor-pointer bg-slate-50/50 dark:bg-slate-900/40 relative">
+          <div class="p-6 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-primary/60 text-center space-y-3 cursor-pointer bg-slate-50/70 dark:bg-slate-950/40 relative transition-[background-color] duration-200">
             <input
               type="file"
               accept=".json,application/json"
               (change)="onProofFileSelected($event)"
               class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             />
-            <div class="w-12 h-12 rounded-full bg-primary/10 text-primary mx-auto flex items-center justify-center">
-              <app-icon name="key" class="w-6 h-6" />
+            <div class="w-11 h-11 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 mx-auto flex items-center justify-center">
+              <app-icon name="key" class="w-5 h-5" />
             </div>
             <div>
-              <p class="text-sm font-bold text-slate-700 dark:text-slate-200">
+              <p class="text-sm font-medium text-slate-800 dark:text-slate-200">
                 @if (verifyProofFile()) {
-                  <span>{{ 'evidence.verify.loaded_token' | translate }} <strong>Token #{{ verifyProofFile()?.tokenId }}</strong> ({{ verifyProofFile()?.publicMetadata?.assetName }})</span>
+                  <span>{{ 'evidence.verify.loaded_token' | translate }} <strong class="font-semibold">Token #{{ verifyProofFile()?.tokenId }}</strong> ({{ verifyProofFile()?.publicMetadata?.assetName }})</span>
                 } @else {
                   <span>{{ 'evidence.verify.key_file_desc' | translate }}</span>
                 }
               </p>
-              <p class="text-xs text-slate-400 mt-0.5">{{ 'evidence.verify.support_hint' | translate }}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ 'evidence.verify.support_hint' | translate }}</p>
             </div>
           </div>
         </div>
@@ -380,10 +770,9 @@
         <!-- Verification Results -->
         @if (verifyResult()) {
           @if (verifyResult()?.isValid) {
-            <!-- Match 100% -->
-            <div class="p-5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-4 animate-scale-up">
-              <div class="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 font-black text-base">
-                <app-icon name="check-circle" class="w-6 h-6 shrink-0" />
+            <div class="p-5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-4 animate-fadeIn">
+              <div class="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-semibold text-base">
+                <app-icon name="check-circle" class="w-5 h-5 shrink-0" />
                 <span>{{ 'evidence.verify.result_valid' | translate }}</span>
               </div>
               <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
@@ -392,21 +781,21 @@
 
               <!-- On-chain Blockchain Verification Status -->
               @if (onChainVerifyResult()) {
-                <div class="p-3.5 rounded-xl border flex items-center justify-between text-xs"
+                <div class="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                   [class.bg-emerald-500/10]="onChainVerifyResult()?.isVerifiedOnChain"
-                  [class.border-emerald-500/30]="onChainVerifyResult()?.isVerifiedOnChain"
+                  [class.border-emerald-500/25]="onChainVerifyResult()?.isVerifiedOnChain"
                   [class.bg-amber-500/10]="!onChainVerifyResult()?.isVerifiedOnChain"
-                  [class.border-amber-500/30]="!onChainVerifyResult()?.isVerifiedOnChain"
+                  [class.border-amber-500/25]="!onChainVerifyResult()?.isVerifiedOnChain"
                 >
                   <div class="flex items-center gap-2">
-                    <app-icon [name]="onChainVerifyResult()?.isVerifiedOnChain ? 'check-circle' : 'info-circle'" class="w-4 h-4 shrink-0" [class.text-emerald-500]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-500]="!onChainVerifyResult()?.isVerifiedOnChain" />
+                    <app-icon [name]="onChainVerifyResult()?.isVerifiedOnChain ? 'check-circle' : 'info'" class="w-4 h-4 shrink-0" [class.text-emerald-600]="onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-emerald-400]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-600]="!onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-amber-400]="!onChainVerifyResult()?.isVerifiedOnChain" />
                     <div>
-                      <span class="font-bold block" [class.text-emerald-700]="onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-emerald-300]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-700]="!onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-amber-300]="!onChainVerifyResult()?.isVerifiedOnChain">
+                      <span class="font-semibold block" [class.text-emerald-700]="onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-emerald-300]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-700]="!onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-amber-300]="!onChainVerifyResult()?.isVerifiedOnChain">
                         {{ onChainVerifyResult()?.isVerifiedOnChain ? ('evidence.verify.onchain_verified' | translate) : ('evidence.verify.onchain_unverified' | translate) }}
                       </span>
                       @if (onChainVerifyResult()?.isVerifiedOnChain) {
-                        <span class="text-[11px] text-slate-500">
-                          Khối ghi nhận: #{{ onChainVerifyResult()?.onChainTimestamp }} | Địa chỉ phát hành: {{ onChainVerifyResult()?.onChainIssuer }}
+                        <span class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                          {{ 'evidence.verify.onchain_block_label' | translate }}: #{{ onChainVerifyResult()?.onChainTimestamp }} · {{ 'evidence.verify.onchain_issuer_label' | translate }}: {{ onChainVerifyResult()?.onChainIssuer }}
                         </span>
                       }
                     </div>
@@ -416,7 +805,7 @@
                       [href]="'https://testnet.bscscan.com/address/' + verifyProofFile()?.contractAddress"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1 font-bold text-primary hover:underline text-xs shrink-0 ml-2"
+                      class="inline-flex items-center gap-1 font-medium text-primary hover:underline text-xs shrink-0"
                     >
                       <span>{{ 'evidence.verify.view_explorer' | translate }}</span>
                       <app-icon name="external-link" class="w-3.5 h-3.5" />
@@ -426,61 +815,145 @@
               }
 
               <!-- Decoded Sensitive Data Card -->
-              <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/20 space-y-3">
-                <h4 class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+              <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 space-y-3">
+                <h4 class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                   {{ 'evidence.verify.revealed_title' | translate }}
                 </h4>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div>
-                    <span class="text-slate-400 block">{{ 'evidence.verify.revealed_serial' | translate }}</span>
-                    <span class="font-bold text-slate-800 dark:text-slate-200">
+                    <span class="text-slate-500 dark:text-slate-400 block mb-1">{{ 'evidence.verify.revealed_serial' | translate }}</span>
+                    <span class="font-semibold text-slate-800 dark:text-slate-200">
                       {{ verifyProofFile()?.sensitivePayload?.deviceSerial || 'N/A' }}
                     </span>
                   </div>
                   <div>
-                    <span class="text-slate-400 block">{{ 'evidence.verify.revealed_gps' | translate }}</span>
-                    <span class="font-bold text-slate-800 dark:text-slate-200">
+                    <span class="text-slate-500 dark:text-slate-400 block mb-1">{{ 'evidence.verify.revealed_gps' | translate }}</span>
+                    <span class="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
                       @if (verifyProofFile()?.sensitivePayload?.gps) {
                         Lat: {{ verifyProofFile()?.sensitivePayload?.gps?.lat }}, Lng: {{ verifyProofFile()?.sensitivePayload?.gps?.lng }}
                       } @else {
-                        Không kèm GPS
+                        {{ 'evidence.modal.no_gps' | translate }}
                       }
                     </span>
                   </div>
                   <div class="sm:col-span-2">
-                    <span class="text-slate-400 block">{{ 'evidence.verify.revealed_notes' | translate }}</span>
-                    <span class="font-semibold text-slate-700 dark:text-slate-300">
-                      {{ verifyProofFile()?.sensitivePayload?.privateNotes }}
+                    <span class="text-slate-500 dark:text-slate-400 block mb-1">{{ 'evidence.verify.revealed_notes' | translate }}</span>
+                    <span class="font-medium text-slate-700 dark:text-slate-300">
+                      {{ verifyProofFile()?.sensitivePayload?.privateNotes || ('evidence.modal.no_notes' | translate) }}
                     </span>
                   </div>
                   <div class="sm:col-span-2">
-                    <span class="text-slate-400 block">{{ 'evidence.verify.revealed_salt' | translate }}</span>
-                    <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400 break-all">
+                    <span class="text-slate-500 dark:text-slate-400 block mb-1">{{ 'evidence.verify.revealed_salt' | translate }}</span>
+                    <span class="font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400 break-all">
                       {{ verifyProofFile()?.sensitivePayload?.salt }}
                     </span>
                   </div>
+                  @if (verifyProofFile()?.sensitivePayload?.customFields?.length) {
+                    <div class="sm:col-span-2 space-y-2.5 pt-1">
+                      <span class="text-slate-500 dark:text-slate-400 block font-medium text-xs">
+                        {{ 'evidence.verify.custom_fields_title' | translate }}
+                      </span>
+                      <div class="space-y-2">
+                        @for (cf of verifyProofFile()?.sensitivePayload?.customFields; track cf.id) {
+                          <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                              <span class="font-semibold text-slate-800 dark:text-slate-200">{{ cf.label }}</span>
+                              <app-badge variant="info" size="sm" rounded="full">{{ getFieldTypeLabel(cf.type) }}</app-badge>
+                            </div>
+                            @if (cf.fileMeta) {
+                              <div class="space-y-1.5">
+                                <div class="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                                  {{ cf.fileMeta.name }} ({{ formatFileSize(cf.fileMeta.size) }})
+                                </div>
+                                <div class="font-mono text-xs tabular-nums text-emerald-700 dark:text-emerald-400 break-all">
+                                  SHA-256: {{ cf.fileMeta.sha256 }}
+                                </div>
+                                @if (verifyProofFile()?.attachmentPreviews?.[cf.id]) {
+                                  <img
+                                    [src]="verifyProofFile()?.attachmentPreviews?.[cf.id]"
+                                    [alt]="cf.label"
+                                    class="max-h-40 rounded-lg border border-slate-200/60 dark:border-slate-800/60 object-contain"
+                                  />
+                                }
+                                <div class="pt-1 flex flex-wrap items-center gap-2">
+                                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-semibold text-xs whitespace-nowrap cursor-pointer select-none">
+                                    <app-icon name="shield-check" class="w-3.5 h-3.5" />
+                                    <span>{{ 'evidence.verify.verify_original_file' | translate }}</span>
+                                    <input
+                                      type="file"
+                                      class="hidden"
+                                      (change)="verifyCustomFieldFile(cf.id, cf.fileMeta.sha256, $event)"
+                                    />
+                                  </label>
+                                  @if (fileVerificationStates()[cf.id]; as fileVerif) {
+                                    <span
+                                      class="text-xs font-semibold"
+                                      [class.text-emerald-600]="fileVerif.matched"
+                                      [class.dark:text-emerald-400]="fileVerif.matched"
+                                      [class.text-rose-600]="!fileVerif.matched"
+                                      [class.dark:text-rose-400]="!fileVerif.matched"
+                                    >
+                                      {{ fileVerif.matched ? ('evidence.verify.file_sha256_match' | translate) : ('evidence.verify.file_sha256_mismatch' | translate) }}
+                                    </span>
+                                  }
+                                </div>
+                              </div>
+                            } @else {
+                              <div class="text-slate-700 dark:text-slate-300 font-medium break-words whitespace-pre-wrap">
+                                {{ cf.value || '-' }}
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
                   <div class="sm:col-span-2">
-                    <span class="text-slate-400 block">{{ 'evidence.verify.commitment_hash' | translate }}</span>
-                    <span class="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold break-all">
+                    <span class="text-slate-500 dark:text-slate-400 block mb-1">{{ 'evidence.verify.commitment_hash' | translate }}</span>
+                    <span class="font-mono text-xs tabular-nums text-emerald-700 dark:text-emerald-400 font-medium break-all">
                       {{ verifyResult()?.calculatedHash }}
                     </span>
                   </div>
+                  @if (verifyProofFile()?.sensitivePayload?.processLink; as pLink) {
+                    <div class="sm:col-span-2 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold text-primary flex items-center gap-1.5">
+                          <app-icon name="route" class="w-4 h-4" />
+                          <span>{{ 'evidence.verify.process_link_title' | translate }}</span>
+                        </span>
+                        @if (onChainVerifyResult()?.isParentLinkVerified !== undefined) {
+                          <app-badge
+                            [variant]="onChainVerifyResult()?.isParentLinkVerified ? 'success' : 'danger'"
+                            size="sm"
+                            rounded="full"
+                          >
+                            {{ onChainVerifyResult()?.isParentLinkVerified ? ('evidence.verify.process_link_verified' | translate) : ('evidence.verify.process_link_mismatch' | translate) }}
+                          </app-badge>
+                        }
+                      </div>
+                      <div class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-1">
+                        <span>{{ 'evidence.verify.process_link_root' | translate }}: <strong>#{{ pLink.rootTokenId }}</strong></span>
+                        <span>{{ 'evidence.verify.process_link_parent' | translate }}: <strong>#{{ pLink.parentTokenId }}</strong></span>
+                        <span>{{ 'evidence.verify.process_link_step' | translate }}: <strong>#{{ pLink.stepIndex }}</strong></span>
+                        <span>{{ 'evidence.verify.process_link_stage' | translate }}: <strong>{{ pLink.stageLabel || getStageLabel(pLink.stageType) }}</strong></span>
+                      </div>
+                    </div>
+                  }
                 </div>
               </div>
             </div>
           } @else {
-            <!-- Mismatch Warning -->
-            <div class="p-5 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-3 animate-scale-up">
-              <div class="flex items-center gap-2.5 text-rose-600 dark:text-rose-400 font-black text-base">
-                <app-icon name="warning" class="w-6 h-6 shrink-0" />
+            <div class="p-5 rounded-xl bg-rose-500/10 border border-rose-500/25 space-y-3 animate-fadeIn">
+              <div class="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-semibold text-base">
+                <app-icon name="warning" class="w-5 h-5 shrink-0" />
                 <span>{{ 'evidence.verify.result_invalid' | translate }}</span>
               </div>
-              <p class="text-xs text-rose-600 dark:text-rose-300">
+              <p class="text-xs text-rose-700 dark:text-rose-300">
                 {{ 'evidence.verify.result_invalid_desc' | translate }}
               </p>
-              <div class="text-xs font-mono space-y-1 text-slate-500">
-                <div>{{ 'evidence.verify.expected_hash' | translate }} <span class="text-slate-700 dark:text-slate-300">{{ verifyResult()?.expectedHash }}</span></div>
-                <div>{{ 'evidence.verify.calculated_hash' | translate }} <span class="text-rose-500">{{ verifyResult()?.calculatedHash }}</span></div>
+              <div class="text-xs font-mono tabular-nums space-y-1 text-slate-500">
+                <div>{{ 'evidence.verify.expected_hash' | translate }} <span class="text-slate-800 dark:text-slate-200">{{ verifyResult()?.expectedHash }}</span></div>
+                <div>{{ 'evidence.verify.calculated_hash' | translate }} <span class="text-rose-600 dark:text-rose-400">{{ verifyResult()?.calculatedHash }}</span></div>
               </div>
             </div>
           }
@@ -492,10 +965,22 @@
   <!-- TAB 3: EVIDENCE VAULT / HISTORY -->
   @if (activeTab() === 'history') {
     <div class="space-y-6">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold text-slate-800 dark:text-white">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold text-slate-900 dark:text-white tabular-nums">
           {{ 'evidence.history.title' | translate }} ({{ evidenceService.evidenceList().length }})
         </h2>
+        <button
+          type="button"
+          app-button
+          variant="secondary"
+          size="sm"
+          class="self-start sm:self-auto select-none"
+          [loading]="isSyncingChain()"
+          (click)="syncFromBlockchain()"
+        >
+          <app-icon name="sync" class="w-4 h-4 mr-1.5" />
+          <span>{{ isSyncingChain() ? ('evidence.history.sync_onchain_loading' | translate) : ('evidence.history.sync_onchain_btn' | translate) }}</span>
+        </button>
       </div>
 
       @if (evidenceService.evidenceList().length === 0) {
@@ -507,60 +992,82 @@
       } @else {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           @for (item of evidenceService.evidenceList(); track item.id) {
-            <div class="app-card p-5 rounded-[15px] space-y-4 hover:shadow-md transition-shadow flex flex-col justify-between">
+            <div class="app-card p-5 rounded-[15px] space-y-4 flex flex-col justify-between">
               <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <app-badge variant="primary" size="sm" rounded="full">
-                    SBT #{{ item.tokenId }}
-                  </app-badge>
-                  <span class="text-[11px] text-slate-400 font-mono">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <span class="text-xs font-mono font-medium text-primary tabular-nums whitespace-nowrap">
+                      SBT #{{ item.tokenId }}
+                    </span>
+                    @if (item.processLink || item.publicMetadata.processLink; as pLink) {
+                      <app-badge variant="secondary" size="sm" rounded="full">
+                        {{ 'evidence.history.step_badge' | translate:{ step: pLink.stepIndex } }} · #{{ pLink.parentTokenId }}→
+                      </app-badge>
+                    } @else {
+                      <app-badge variant="info" size="sm" rounded="full">
+                        {{ 'evidence.history.root_badge' | translate }}
+                      </app-badge>
+                    }
+                  </div>
+                  <span class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
                     {{ item.blockTimestamp * 1000 | date:'dd/MM/yyyy HH:mm' }}
                   </span>
                 </div>
 
                 <div class="flex items-center gap-3">
-                  <div class="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 shrink-0 relative">
+                  <div class="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 shrink-0 relative">
                     <img [src]="toGatewayUrl(item.publicMetadata.imageUrl)" alt="Evidence" class="w-full h-full object-cover" />
                   </div>
                   <div class="min-w-0">
-                    <h3 class="font-extrabold text-sm text-slate-800 dark:text-white truncate">
+                    <h3 class="font-semibold text-sm text-slate-900 dark:text-white truncate">
                       {{ item.publicMetadata.assetName }}
                     </h3>
-                    <p class="text-xs text-slate-400 dark:text-slate-500 line-clamp-1">
+                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
                       {{ item.publicMetadata.description }}
                     </p>
                   </div>
                 </div>
 
-                <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 font-mono text-[11px] text-slate-500 break-all line-clamp-1">
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/50 dark:border-slate-800/60 font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400 break-all line-clamp-1">
                   Commit: {{ item.commitmentHash }}
                 </div>
               </div>
 
-              <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div class="space-y-2 pt-2">
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="openRecordDetails(item)"
+                    class="btn btn-outline btn-sm flex-1 justify-center whitespace-nowrap select-none"
+                  >
+                    <app-icon name="eye" class="w-4 h-4 mr-1" />
+                    <span>{{ 'evidence.history.view_btn' | translate }}</span>
+                  </button>
+                  <a
+                    [routerLink]="['/verify']"
+                    [queryParams]="{ tokenId: item.tokenId }"
+                    class="btn btn-ghost btn-sm text-primary hover:bg-primary/10 p-2 shrink-0 select-none"
+                    [title]="'nav.verify' | translate"
+                  >
+                    <app-icon name="shield-check" class="w-4 h-4" />
+                  </a>
+                  <button
+                    type="button"
+                    (click)="deleteRecord(item.id)"
+                    class="btn btn-ghost btn-sm text-rose-500 hover:bg-rose-500/10 p-2 shrink-0 select-none"
+                    [title]="'evidence.history.delete_title' | translate"
+                  >
+                    <app-icon name="trash" class="w-4 h-4" />
+                  </button>
+                </div>
                 <button
                   type="button"
-                  (click)="openRecordDetails(item)"
-                  class="btn btn-outline btn-sm flex-1 justify-center select-none"
+                  (click)="appendNextFromRecord(item)"
+                  class="btn btn-secondary btn-sm w-full justify-center whitespace-nowrap select-none"
+                  [title]="'evidence.history.add_milestone_btn' | translate"
                 >
-                  <app-icon name="eye" class="w-4 h-4 mr-1" />
-                  <span>{{ 'evidence.history.view_btn' | translate }}</span>
-                </button>
-                <a
-                  [routerLink]="['/verify']"
-                  [queryParams]="{ tokenId: item.tokenId }"
-                  class="btn btn-ghost btn-sm text-primary hover:bg-primary/10 p-2 select-none"
-                  [title]="'nav.verify' | translate"
-                >
-                  <app-icon name="shield-check" class="w-4 h-4" />
-                </a>
-                <button
-                  type="button"
-                  (click)="deleteRecord(item.id)"
-                  class="btn btn-ghost btn-sm text-rose-500 hover:bg-rose-500/10 p-2 select-none"
-                  [title]="'evidence.history.delete_title' | translate"
-                >
-                  <app-icon name="trash" class="w-4 h-4" />
+                  <app-icon name="route" class="w-4 h-4 mr-1.5" />
+                  <span>{{ 'evidence.history.add_milestone_btn' | translate }}</span>
                 </button>
               </div>
             </div>
@@ -572,36 +1079,43 @@
 
   <!-- Record Details Modal -->
   @if (selectedRecord()) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none">
-      <div class="app-card max-w-xl w-full p-6 space-y-5 rounded-[15px] animate-scale-up">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <app-badge variant="primary" size="md">
+    <div
+      class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/40 animate-modal-backdrop-in select-none"
+      (click)="closeRecordDetails()"
+    >
+      <div
+        class="glass-dialog rounded-[15px] border border-slate-200/60 dark:border-slate-800/60 max-w-xl w-full p-6 space-y-5 animate-modal-in"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs font-mono font-medium text-primary tabular-nums shrink-0">
               SBT #{{ selectedRecord()?.tokenId }}
-            </app-badge>
-            <h3 class="font-extrabold text-base text-slate-800 dark:text-white truncate">
+            </span>
+            <h3 class="font-semibold text-base text-slate-900 dark:text-white truncate">
               {{ selectedRecord()?.publicMetadata?.assetName }}
             </h3>
           </div>
           <button
             type="button"
             (click)="closeRecordDetails()"
-            class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
+            class="btn-close"
+            [attr.aria-label]="'common.close' | translate"
           >
-            <app-icon name="close" class="w-5 h-5" />
+            <app-icon name="close" class="w-4 h-4" />
           </button>
         </div>
 
-        <div class="w-full h-48 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-900 relative">
+        <div class="w-full h-48 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 relative">
           <img [src]="toGatewayUrl(selectedRecord()?.publicMetadata?.imageUrl || '')" alt="Evidence" class="w-full h-full object-cover" />
           @if (selectedRecord()?.publicMetadata?.imageIpfsCid || selectedRecord()?.imageIpfsCid) {
             <a
               [href]="toGatewayUrl(selectedRecord()?.publicMetadata?.imageUrl || '')"
               target="_blank"
               rel="noopener noreferrer"
-              class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 hover:bg-black text-[11px] font-bold text-white flex items-center gap-1.5 transition-colors cursor-pointer select-none"
+              class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-slate-950/80 hover:bg-slate-950 text-xs font-medium text-white flex items-center gap-1.5 transition-[background-color] duration-150 cursor-pointer select-none"
             >
-              <app-icon name="external-link" class="w-3 h-3" />
+              <app-icon name="external-link" class="w-3.5 h-3.5" />
               <span>IPFS Gateway</span>
             </a>
           }
@@ -609,18 +1123,18 @@
 
         <div class="space-y-3 text-xs">
           <div>
-            <span class="text-slate-400 block font-bold">{{ 'evidence.modal.public_desc' | translate }}</span>
-            <span class="text-slate-700 dark:text-slate-300">{{ selectedRecord()?.publicMetadata?.description }}</span>
+            <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.public_desc' | translate }}</span>
+            <span class="text-slate-800 dark:text-slate-200">{{ selectedRecord()?.publicMetadata?.description }}</span>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 gap-4">
             <div>
-              <span class="text-slate-400 block font-bold">{{ 'evidence.modal.serial' | translate }}</span>
+              <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.serial' | translate }}</span>
               <span class="text-slate-800 dark:text-slate-200 font-semibold">{{ selectedRecord()?.revealedData?.deviceSerial || 'N/A' }}</span>
             </div>
             <div>
-              <span class="text-slate-400 block font-bold">{{ 'evidence.modal.gps' | translate }}</span>
-              <span class="text-slate-800 dark:text-slate-200 font-semibold">
+              <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.gps' | translate }}</span>
+              <span class="text-slate-800 dark:text-slate-200 font-semibold tabular-nums">
                 @if (selectedRecord()?.revealedData?.gps) {
                   {{ selectedRecord()?.revealedData?.gps?.lat }}, {{ selectedRecord()?.revealedData?.gps?.lng }}
                 } @else {
@@ -631,13 +1145,39 @@
           </div>
 
           <div>
-            <span class="text-slate-400 block font-bold">{{ 'evidence.modal.private_notes' | translate }}</span>
+            <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.private_notes' | translate }}</span>
             <span class="text-slate-700 dark:text-slate-300">{{ selectedRecord()?.revealedData?.privateNotes || ('evidence.modal.no_notes' | translate) }}</span>
           </div>
 
+          @if (selectedRecord()?.revealedData?.customFields?.length) {
+            <div class="space-y-1.5">
+              <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.custom_fields' | translate }}</span>
+              <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                @for (cf of selectedRecord()?.revealedData?.customFields; track cf.id) {
+                  <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-semibold text-slate-800 dark:text-slate-200">{{ cf.label }}</span>
+                      <span class="text-xs font-medium text-primary whitespace-nowrap">{{ getFieldTypeLabel(cf.type) }}</span>
+                    </div>
+                    @if (cf.fileMeta) {
+                      <div class="text-xs text-slate-600 dark:text-slate-300">
+                        {{ cf.fileMeta.name }} ({{ formatFileSize(cf.fileMeta.size) }})
+                      </div>
+                      <div class="font-mono text-xs tabular-nums text-emerald-700 dark:text-emerald-400 break-all">
+                        SHA-256: {{ cf.fileMeta.sha256 }}
+                      </div>
+                    } @else {
+                      <div class="text-slate-700 dark:text-slate-300 break-words">{{ cf.value || '-' }}</div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
           <div>
-            <span class="text-slate-400 block font-bold">{{ 'evidence.modal.commitment_hash' | translate }}</span>
-            <span class="font-mono text-emerald-500 break-all">{{ selectedRecord()?.commitmentHash }}</span>
+            <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.commitment_hash' | translate }}</span>
+            <span class="font-mono tabular-nums text-emerald-700 dark:text-emerald-400 break-all">{{ selectedRecord()?.commitmentHash }}</span>
           </div>
         </div>
 

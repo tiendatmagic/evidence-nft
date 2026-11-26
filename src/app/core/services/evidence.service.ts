@@ -1,10 +1,66 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { keccak256, toUtf8Bytes, Contract, JsonRpcProvider } from 'ethers';
+import { keccak256, sha256, toUtf8Bytes, Contract, JsonRpcProvider } from 'ethers';
 import { Web3Service } from './web3.service';
 import { ToastService } from './toast.service';
 import { IpfsService } from './ipfs.service';
 import { EVIDENCE_SBT_ABI, DEFAULT_EVIDENCE_CONTRACTS } from '../constants/evidence-sbt.contract';
 import { POPULAR_CHAINS } from '../utils/blockchain.utils';
+
+export type CustomEvidenceFieldType =
+  | 'text'
+  | 'textarea'
+  | 'number'
+  | 'datetime'
+  | 'image'
+  | 'video'
+  | 'file';
+
+export interface CustomEvidenceFileMeta {
+  name: string;
+  size: number;
+  mimeType: string;
+  sha256: string;
+}
+
+export interface CustomEvidenceField {
+  id: string;
+  label: string;
+  type: CustomEvidenceFieldType;
+  value: string;
+  fileMeta?: CustomEvidenceFileMeta;
+}
+
+export type ProcessStageType = 'initial' | 'progress' | 'handover' | 'incident' | 'resolution';
+
+export interface ProcessLinkMetadata {
+  rootTokenId: string;
+  parentTokenId: string;
+  stepIndex: number;
+  stageType: ProcessStageType;
+  stageLabel?: string;
+  prevCommitmentHash: string;
+  prevBlockTimestamp?: number;
+}
+
+export interface ProcessTimelineNode {
+  tokenId: string;
+  issuer: string;
+  blockTimestamp: number;
+  tokenURI: string;
+  commitmentHash: string;
+  metadata?: any;
+  processLink?: ProcessLinkMetadata;
+  deltaFromPreviousSeconds?: number;
+  linkIntegrity: 'root' | 'valid' | 'mismatch' | 'standalone';
+}
+
+export interface ProcessTimelineResult {
+  targetTokenId: string;
+  rootTokenId: string;
+  nodes: ProcessTimelineNode[];
+  totalDurationSeconds: number;
+  isChainIntact: boolean;
+}
 
 export interface SensitiveEvidencePayload {
   salt: string;
@@ -17,6 +73,8 @@ export interface SensitiveEvidencePayload {
   deviceModel?: string;
   macAddress?: string;
   privateNotes: string;
+  customFields?: CustomEvidenceField[];
+  processLink?: ProcessLinkMetadata;
   clientTimestamp: number;
 }
 
@@ -28,6 +86,7 @@ export interface PublicEvidenceMetadata {
   imageFileName?: string;
   imageIpfsCid?: string;
   metadataIpfsCid?: string;
+  processLink?: ProcessLinkMetadata;
 }
 
 export interface EvidenceProofFile {
@@ -39,6 +98,7 @@ export interface EvidenceProofFile {
   commitmentHash: string;
   publicMetadata: PublicEvidenceMetadata;
   sensitivePayload: SensitiveEvidencePayload;
+  attachmentPreviews?: Record<string, string>;
   createdIso: string;
   ipfsTokenUri?: string;
 }
@@ -58,6 +118,7 @@ export interface EvidenceRecordItem {
   revealedData?: SensitiveEvidencePayload;
   imageIpfsCid?: string;
   metadataIpfsCid?: string;
+  processLink?: ProcessLinkMetadata;
 }
 
 const STORAGE_KEY = 'evidence_sbt_records_v1';
@@ -112,11 +173,49 @@ export class EvidenceService {
     }
 
     const record = obj as Record<string, unknown>;
-    const sortedKeys = Object.keys(record).sort();
+    const sortedKeys = Object.keys(record)
+      .filter((key) => record[key] !== undefined)
+      .sort();
     const parts = sortedKeys.map(
       (key) => `${JSON.stringify(key)}:${this.toCanonicalJson(record[key])}`
     );
     return '{' + parts.join(',') + '}';
+  }
+
+  /**
+   * Computes SHA-256 fingerprint (0x...) of a File or Blob for cryptographic sealing.
+   */
+  public async calculateFileSha256(file: File | Blob): Promise<string> {
+    const buffer = await file.arrayBuffer();
+    if (typeof window !== 'undefined' && window.crypto?.subtle) {
+      const hashBuffer = await window.crypto.subtle.digest('SHA-256', buffer);
+      const bytes = Array.from(new Uint8Array(hashBuffer));
+      return '0x' + bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return sha256(new Uint8Array(buffer));
+  }
+
+  /**
+   * Normalizes custom sealed fields for deterministic canonical hashing.
+   */
+  public normalizeCustomFields(fields: CustomEvidenceField[]): CustomEvidenceField[] {
+    return fields.map((field) => {
+      const normalized: CustomEvidenceField = {
+        id: field.id,
+        label: (field.label || '').trim(),
+        type: field.type,
+        value: (field.value || '').trim()
+      };
+      if (field.fileMeta) {
+        normalized.fileMeta = {
+          name: field.fileMeta.name,
+          size: field.fileMeta.size,
+          mimeType: field.fileMeta.mimeType,
+          sha256: field.fileMeta.sha256
+        };
+      }
+      return normalized;
+    });
   }
 
   /**
@@ -171,6 +270,8 @@ export class EvidenceService {
     onChainIssuer?: string;
     onChainTimestamp?: number;
     onChainHash?: string;
+    isParentLinkVerified?: boolean;
+    parentBlockTimestamp?: number;
     error?: string;
   }> {
     const chainId = Number(proof.chainId || this.web3Service.chainId() || 97);
@@ -194,12 +295,29 @@ export class EvidenceService {
       const localHash = this.calculateCommitmentHash(proof.sensitivePayload);
       const isVerifiedOnChain = onChainHash.toLowerCase() === localHash.toLowerCase();
 
+      let isParentLinkVerified: boolean | undefined;
+      let parentBlockTimestamp: number | undefined;
+      const link = proof.sensitivePayload.processLink;
+      if (link?.parentTokenId && link.prevCommitmentHash) {
+        try {
+          const parentRecord = await (contract as any)['getEvidence'](link.parentTokenId);
+          parentBlockTimestamp = Number(parentRecord.blockTimestamp);
+          isParentLinkVerified =
+            String(parentRecord.commitmentHash).toLowerCase() === link.prevCommitmentHash.toLowerCase() &&
+            onChainTimestamp >= parentBlockTimestamp;
+        } catch {
+          isParentLinkVerified = false;
+        }
+      }
+
       return {
         isOnChainAvailable: true,
         isVerifiedOnChain,
         onChainIssuer,
         onChainTimestamp,
-        onChainHash
+        onChainHash,
+        isParentLinkVerified,
+        parentBlockTimestamp
       };
     } catch (err: any) {
       return {
@@ -250,20 +368,7 @@ export class EvidenceService {
 
       let metadata: any = null;
       if (tokenURI) {
-        try {
-          if (tokenURI.startsWith('data:application/json;base64,')) {
-            const base64Data = tokenURI.replace('data:application/json;base64,', '');
-            metadata = JSON.parse(decodeURIComponent(escape(atob(base64Data))));
-          } else if (tokenURI.startsWith('ipfs://') || tokenURI.startsWith('http')) {
-            const gatewayUrl = this.toGatewayUrl(tokenURI);
-            const res = await fetch(gatewayUrl);
-            if (res.ok) {
-              metadata = await res.json();
-            }
-          }
-        } catch (parseErr) {
-          console.warn('Could not parse tokenURI metadata:', parseErr);
-        }
+        metadata = await this.parseTokenUriMetadata(tokenURI);
       }
 
       return {
@@ -282,6 +387,284 @@ export class EvidenceService {
         error: err?.reason || err?.message || 'Token not found on-chain'
       };
     }
+  }
+
+  /**
+   * Parses tokenURI JSON metadata from Base64 data URI or IPFS/HTTP gateway.
+   */
+  public async parseTokenUriMetadata(tokenURI: string): Promise<any> {
+    if (!tokenURI) return null;
+    try {
+      if (tokenURI.startsWith('data:application/json;base64,')) {
+        const base64Data = tokenURI.replace('data:application/json;base64,', '');
+        return JSON.parse(decodeURIComponent(escape(atob(base64Data))));
+      }
+      if (tokenURI.startsWith('ipfs://') || tokenURI.startsWith('http')) {
+        const gatewayUrl = this.toGatewayUrl(tokenURI);
+        const res = await fetch(gatewayUrl);
+        if (res.ok) {
+          return await res.json();
+        }
+      }
+    } catch (parseErr) {
+      console.warn('Could not parse tokenURI metadata:', parseErr);
+    }
+    return null;
+  }
+
+  /**
+   * Extracts structured ProcessLinkMetadata from token metadata properties or attributes.
+   */
+  public extractProcessLink(metadata: any): ProcessLinkMetadata | undefined {
+    if (!metadata) return undefined;
+    const direct = metadata?.properties?.processLink;
+    if (direct && (direct.rootTokenId || direct.parentTokenId)) {
+      return {
+        rootTokenId: String(direct.rootTokenId || direct.parentTokenId),
+        parentTokenId: String(direct.parentTokenId || ''),
+        stepIndex: Number(direct.stepIndex ?? 0),
+        stageType: direct.stageType || 'progress',
+        stageLabel: direct.stageLabel || undefined,
+        prevCommitmentHash: String(direct.prevCommitmentHash || ''),
+        prevBlockTimestamp: direct.prevBlockTimestamp ? Number(direct.prevBlockTimestamp) : undefined
+      };
+    }
+    return undefined;
+  }
+
+  /**
+   * Reconstructs a full multi-token Process & Timeline chain from on-chain records.
+   */
+  public async buildProcessTimeline(
+    tokenId: number | string,
+    chainId = 97
+  ): Promise<ProcessTimelineResult | null> {
+    const targetId = String(tokenId).trim();
+    if (!targetId) return null;
+
+    const targetChainId = Number(chainId || this.web3Service.chainId() || 97);
+    const contractAddress = DEFAULT_EVIDENCE_CONTRACTS[targetChainId];
+    if (!contractAddress) return null;
+
+    const targetLookup = await this.lookupTokenOnChain(targetId, targetChainId);
+    if (!targetLookup.found) return null;
+
+    const nodesMap = new Map<string, ProcessTimelineNode>();
+    const addNode = (item: {
+      tokenId: string;
+      issuer?: string;
+      blockTimestamp?: number;
+      tokenURI?: string;
+      commitmentHash?: string;
+      metadata?: any;
+    }) => {
+      const processLink = this.extractProcessLink(item.metadata);
+      nodesMap.set(String(item.tokenId), {
+        tokenId: String(item.tokenId),
+        issuer: item.issuer || '',
+        blockTimestamp: Number(item.blockTimestamp || 0),
+        tokenURI: item.tokenURI || '',
+        commitmentHash: item.commitmentHash || '',
+        metadata: item.metadata,
+        processLink,
+        linkIntegrity: processLink ? 'valid' : 'standalone'
+      });
+    };
+
+    addNode(targetLookup);
+
+    // 1. Walk backward through parentTokenId chain
+    const visited = new Set<string>([targetId]);
+    let cursorLink = this.extractProcessLink(targetLookup.metadata);
+    let rootTokenId = cursorLink?.rootTokenId || targetId;
+
+    while (cursorLink?.parentTokenId && !visited.has(cursorLink.parentTokenId) && visited.size < 50) {
+      const parentId = String(cursorLink.parentTokenId);
+      visited.add(parentId);
+      const parentLookup = await this.lookupTokenOnChain(parentId, targetChainId);
+      if (!parentLookup.found) break;
+      addNode(parentLookup);
+      const parentLink = this.extractProcessLink(parentLookup.metadata);
+      if (parentLink?.rootTokenId) {
+        rootTokenId = parentLink.rootTokenId;
+      } else {
+        rootTokenId = parentId;
+      }
+      cursorLink = parentLink;
+    }
+
+    // 2. Scan on-chain tokens to discover forward/descendant tokens in the same root chain
+    try {
+      const chainInfo = POPULAR_CHAINS.find((c) => c.chainId === String(targetChainId));
+      const rpcUrl = chainInfo?.rpcUrl || 'https://bsc-testnet-rpc.publicnode.com';
+      const provider = new JsonRpcProvider(rpcUrl);
+      const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, provider);
+      const total = Number(await (contract as any)['totalEvidences']());
+      const maxScan = Math.min(total, 100);
+      const idsToCheck: number[] = [];
+      for (let i = 1; i <= maxScan; i++) {
+        if (!nodesMap.has(String(i))) {
+          idsToCheck.push(i);
+        }
+      }
+
+      const batchSize = 8;
+      for (let i = 0; i < idsToCheck.length; i += batchSize) {
+        const batch = idsToCheck.slice(i, i + batchSize);
+        const results = await Promise.all(
+          batch.map((id) => this.lookupTokenOnChain(id, targetChainId).catch(() => null))
+        );
+        for (const res of results) {
+          if (!res || !res.found) continue;
+          const link = this.extractProcessLink(res.metadata);
+          if (
+            link &&
+            (String(link.rootTokenId) === String(rootTokenId) ||
+              String(link.parentTokenId) === String(rootTokenId) ||
+              nodesMap.has(String(link.parentTokenId)))
+          ) {
+            addNode(res);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Could not scan forward process nodes:', err);
+    }
+
+    // 3. Sort chronologically and verify hash-chain links + calculate delta time
+    const sorted = Array.from(nodesMap.values()).sort((a, b) => {
+      const stepA = a.processLink?.stepIndex ?? 0;
+      const stepB = b.processLink?.stepIndex ?? 0;
+      if (stepA !== stepB) return stepA - stepB;
+      return a.blockTimestamp - b.blockTimestamp;
+    });
+
+    let isChainIntact = true;
+    for (let i = 0; i < sorted.length; i++) {
+      const current = sorted[i];
+      if (i === 0) {
+        current.linkIntegrity = sorted.length > 1 || current.processLink ? 'root' : 'standalone';
+        current.deltaFromPreviousSeconds = undefined;
+      } else {
+        const prev = sorted[i - 1];
+        current.deltaFromPreviousSeconds = Math.max(0, current.blockTimestamp - prev.blockTimestamp);
+        const parentNode = current.processLink?.parentTokenId
+          ? nodesMap.get(String(current.processLink.parentTokenId))
+          : prev;
+        if (
+          parentNode &&
+          current.processLink?.prevCommitmentHash &&
+          parentNode.commitmentHash.toLowerCase() ===
+            current.processLink.prevCommitmentHash.toLowerCase() &&
+          current.blockTimestamp >= parentNode.blockTimestamp
+        ) {
+          current.linkIntegrity = 'valid';
+        } else {
+          current.linkIntegrity = 'mismatch';
+          isChainIntact = false;
+        }
+      }
+    }
+
+    const totalDurationSeconds =
+      sorted.length > 1
+        ? Math.max(0, sorted[sorted.length - 1].blockTimestamp - sorted[0].blockTimestamp)
+        : 0;
+
+    return {
+      targetTokenId: targetId,
+      rootTokenId: String(rootTokenId),
+      nodes: sorted,
+      totalDurationSeconds,
+      isChainIntact
+    };
+  }
+
+  /**
+   * Syncs Evidence SBT tokens owned/issued by the connected wallet directly from on-chain storage.
+   */
+  public async syncWalletEvidencesFromChain(chainId = 97): Promise<number> {
+    const walletAddress = this.web3Service.address();
+    if (!walletAddress) return 0;
+
+    const targetChainId = Number(chainId || this.web3Service.chainId() || 97);
+    const contractAddress = DEFAULT_EVIDENCE_CONTRACTS[targetChainId];
+    if (!contractAddress) return 0;
+
+    const chainInfo = POPULAR_CHAINS.find((c) => c.chainId === String(targetChainId));
+    const rpcUrl = chainInfo?.rpcUrl || 'https://bsc-testnet-rpc.publicnode.com';
+    const provider = new JsonRpcProvider(rpcUrl);
+    const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, provider);
+
+    const total = Number(await (contract as any)['totalEvidences']());
+    const maxScan = Math.min(total, 100);
+    const existingIds = new Set(this.evidenceList().map((e) => String(e.tokenId)));
+    let addedCount = 0;
+
+    const batchSize = 8;
+    for (let i = 1; i <= maxScan; i += batchSize) {
+      const batch: number[] = [];
+      for (let j = i; j < i + batchSize && j <= maxScan; j++) {
+        if (!existingIds.has(String(j))) {
+          batch.push(j);
+        }
+      }
+      if (batch.length === 0) continue;
+
+      const records = await Promise.all(
+        batch.map(async (id) => {
+          try {
+            const rec = await (contract as any)['getEvidence'](id);
+            return { id, rec };
+          } catch {
+            return null;
+          }
+        })
+      );
+
+      for (const item of records) {
+        if (!item) continue;
+        const issuer: string = item.rec.issuer;
+        if (issuer.toLowerCase() !== walletAddress.toLowerCase()) continue;
+
+        const tokenURI: string = item.rec.tokenURI;
+        const metadata = await this.parseTokenUriMetadata(tokenURI);
+        const processLink = this.extractProcessLink(metadata);
+        const categoryAttr = Array.isArray(metadata?.attributes)
+          ? metadata.attributes.find((a: any) => a?.trait_type === 'Category')?.value
+          : undefined;
+        const assetNameAttr = Array.isArray(metadata?.attributes)
+          ? metadata.attributes.find((a: any) => a?.trait_type === 'Asset Name')?.value
+          : undefined;
+
+        const recordItem: EvidenceRecordItem = {
+          id: `evd-${item.id}`,
+          tokenId: String(item.id),
+          issuer,
+          blockTimestamp: Number(item.rec.blockTimestamp),
+          tokenURI,
+          commitmentHash: String(item.rec.commitmentHash),
+          publicMetadata: {
+            assetName:
+              assetNameAttr ||
+              String(metadata?.name || `Evidence SBT #${item.id}`).replace(/^Evidence SBT:\s*/i, ''),
+            category: categoryAttr || 'handover',
+            description: metadata?.description || '',
+            imageUrl: metadata?.image || '',
+            processLink
+          },
+          networkName: chainInfo?.name || 'BSC Testnet',
+          chainId: targetChainId,
+          isRevealed: false,
+          processLink
+        };
+
+        this.saveEvidenceRecord(recordItem);
+        addedCount++;
+      }
+    }
+
+    return addedCount;
   }
 
   /**
@@ -314,7 +697,8 @@ export class EvidenceService {
   public async mintEvidence(
     publicMetadata: PublicEvidenceMetadata,
     sensitivePayload: SensitiveEvidencePayload,
-    imageFile?: File | Blob
+    imageFile?: File | Blob,
+    attachmentPreviews?: Record<string, string>
   ): Promise<{ record: EvidenceRecordItem; proofFile: EvidenceProofFile }> {
     const commitmentHash = this.calculateCommitmentHash(sensitivePayload);
     const userAddress = this.web3Service.address() || '0xLocalPreview' + Math.floor(Math.random() * 10000);
@@ -338,7 +722,8 @@ export class EvidenceService {
     }
 
     // 2. Build NFT Metadata conforming to OpenSea / ERC-721 metadata standard
-    const tokenMetadata = {
+    const processLink = publicMetadata.processLink || sensitivePayload.processLink;
+    const tokenMetadata: Record<string, any> = {
       name: `Evidence SBT: ${publicMetadata.assetName}`,
       description: publicMetadata.description,
       image: imageIpfsUri || publicMetadata.imageUrl,
@@ -348,8 +733,18 @@ export class EvidenceService {
         { trait_type: 'Commitment Hash', value: commitmentHash },
         { trait_type: 'Standard', value: 'ERC-5192 Soulbound' },
         { trait_type: 'Timestamp', value: Math.floor(Date.now() / 1000) },
-        ...(imageIpfsCid ? [{ trait_type: 'IPFS Image CID', value: imageIpfsCid }] : [])
-      ]
+        ...(imageIpfsCid ? [{ trait_type: 'IPFS Image CID', value: imageIpfsCid }] : []),
+        ...(processLink
+          ? [
+              { trait_type: 'Root Token ID', value: String(processLink.rootTokenId) },
+              { trait_type: 'Parent Token ID', value: String(processLink.parentTokenId) },
+              { trait_type: 'Step Index', value: Number(processLink.stepIndex) },
+              { trait_type: 'Process Stage', value: processLink.stageType },
+              { trait_type: 'Previous Commitment Hash', value: processLink.prevCommitmentHash }
+            ]
+          : [])
+      ],
+      ...(processLink ? { properties: { processLink } } : {})
     };
 
     // 3. Upload Metadata JSON to IPFS
@@ -420,6 +815,9 @@ export class EvidenceService {
       commitmentHash,
       publicMetadata,
       sensitivePayload,
+      ...(attachmentPreviews && Object.keys(attachmentPreviews).length > 0
+        ? { attachmentPreviews }
+        : {}),
       createdIso: new Date().toISOString(),
       ipfsTokenUri: tokenURI.startsWith('ipfs://') ? tokenURI : undefined
     };
@@ -438,7 +836,8 @@ export class EvidenceService {
       isRevealed: true,
       revealedData: sensitivePayload,
       imageIpfsCid,
-      metadataIpfsCid
+      metadataIpfsCid,
+      ...(processLink ? { processLink } : {})
     };
 
     this.saveEvidenceRecord(record);

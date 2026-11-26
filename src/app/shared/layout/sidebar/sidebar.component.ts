@@ -182,14 +182,6 @@ export class SidebarComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  public toggleSidebar(event?: MouseEvent): void {
-    if (event) {
-      event.stopPropagation();
-      event.preventDefault();
-    }
-    this.stateService.toggleSidebarCollapse();
-  }
-
   public getActiveIndex(): number {
     const activeIdx = this.navItems.findIndex((item) =>
       this.router.isActive(item.path, {

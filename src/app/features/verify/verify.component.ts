@@ -9,7 +9,13 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { EvidenceService, EvidenceProofFile } from '@core/services/evidence.service';
+import {
+  EvidenceService,
+  EvidenceProofFile,
+  CustomEvidenceFieldType,
+  ProcessTimelineResult,
+  ProcessStageType
+} from '@core/services/evidence.service';
 import { StateService } from '@core/services/state.service';
 import { TranslationService } from '@core/services/translation.service';
 import { ToastService } from '@core/services/toast.service';
@@ -82,12 +88,19 @@ export class VerifyComponent implements OnInit {
     onChainIssuer?: string;
     onChainTimestamp?: number;
     onChainHash?: string;
+    isParentLinkVerified?: boolean;
+    parentBlockTimestamp?: number;
     error?: string;
   } | null>(null);
+  public readonly fileVerificationStates = signal<
+    Record<string, { matched: boolean; actualSha256: string; fileName: string }>
+  >({});
 
   // Tab 2: On-chain token lookup state
   public readonly lookupTokenId = signal<string>('1');
   public readonly isLookingUp = signal<boolean>(false);
+  public readonly isLoadingTimeline = signal<boolean>(false);
+  public readonly processTimeline = signal<ProcessTimelineResult | null>(null);
   public readonly lookupResult = signal<{
     found: boolean;
     tokenId: string;
@@ -146,6 +159,7 @@ export class VerifyComponent implements OnInit {
         this.verifyProofFile.set(parsed);
         this.verifyResult.set(null);
         this.onChainVerifyResult.set(null);
+        this.fileVerificationStates.set({});
         this.toastService.success(this.translationService.t('evidence.verify.key_file_loaded'));
       } catch {
         this.toastService.error(this.translationService.t('evidence.verify.key_file_read_error'));
@@ -189,12 +203,15 @@ export class VerifyComponent implements OnInit {
 
     this.isLookingUp.set(true);
     this.lookupResult.set(null);
+    this.processTimeline.set(null);
 
     try {
-      const res = await this.evidenceService.lookupTokenOnChain(id, 97);
+      const targetChainId = Number(this.stateService.chainId() || 97);
+      const res = await this.evidenceService.lookupTokenOnChain(id, targetChainId);
       this.lookupResult.set(res);
       if (res.found) {
-        this.toastService.success(`Đã tìm thấy Token #${id} trên BSC Testnet!`);
+        this.toastService.success(this.translationService.t('verify_page.lookup_found_toast'));
+        this.loadTimelineForToken(id, targetChainId);
       } else {
         this.toastService.warning(this.translationService.t('verify_page.token_not_found'));
       }
@@ -205,8 +222,69 @@ export class VerifyComponent implements OnInit {
     }
   }
 
+  private async loadTimelineForToken(tokenId: string, chainId: number): Promise<void> {
+    this.isLoadingTimeline.set(true);
+    try {
+      const timeline = await this.evidenceService.buildProcessTimeline(tokenId, chainId);
+      this.processTimeline.set(timeline);
+    } catch {
+      this.processTimeline.set(null);
+    } finally {
+      this.isLoadingTimeline.set(false);
+    }
+  }
+
+  public inspectTimelineToken(tokenId: string): void {
+    this.lookupTokenId.set(tokenId);
+    this.executeLookup(tokenId);
+  }
+
+  public getStageLabel(stage?: ProcessStageType): string {
+    if (!stage) return '';
+    return this.translationService.t(`evidence.form.process_stage_${stage}`);
+  }
+
+  public formatDuration(totalSeconds?: number): string {
+    if (totalSeconds === undefined || totalSeconds === null) return '0s';
+    const isVi = this.translationService.currentLang() === 'vi';
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    const parts: string[] = [];
+    if (days > 0) parts.push(isVi ? `${days} ngày` : `${days}d`);
+    if (hours > 0) parts.push(isVi ? `${hours} giờ` : `${hours}h`);
+    if (minutes > 0 && days === 0) parts.push(isVi ? `${minutes} phút` : `${minutes}m`);
+    if (parts.length === 0) parts.push(isVi ? `${seconds} giây` : `${seconds}s`);
+    return parts.join(' ');
+  }
+
   public setSampleToken(id: string): void {
     this.lookupTokenId.set(id);
     this.executeLookup(id);
+  }
+
+  public getFieldTypeLabel(type: CustomEvidenceFieldType): string {
+    return this.translationService.t(`evidence.form.field_type_${type}`);
+  }
+
+  public formatFileSize(bytes: number): string {
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  public async verifyCustomFieldFile(fieldId: string, expectedSha256: string, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    const actualSha256 = await this.evidenceService.calculateFileSha256(file);
+    const matched = actualSha256.toLowerCase() === expectedSha256.toLowerCase();
+    this.fileVerificationStates.update((prev) => ({
+      ...prev,
+      [fieldId]: { matched, actualSha256, fileName: file.name }
+    }));
   }
 }

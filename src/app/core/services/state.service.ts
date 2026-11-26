@@ -48,7 +48,7 @@ export class StateService {
   public toggleSidebarCollapse() {
     const nextState = !this.uiStateService.isSidebarCollapsed();
     this.uiStateService.isSidebarCollapsed.set(nextState);
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       localStorage.setItem('angular_web3_sidebar_collapsed', String(nextState));
     }
   }
@@ -60,7 +60,7 @@ export class StateService {
 
   public setSidebarAnimation(enabled: boolean) {
     this.uiStateService.isSidebarAnimationEnabled.set(enabled);
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
       localStorage.setItem('angular_web3_sidebar_animation', String(enabled));
     }
   }

@@ -47,4 +47,33 @@ describe('SidebarComponent', () => {
     expect(aside?.textContent).not.toContain('Evidence');
     expect(aside?.textContent).not.toContain('Tạo Bằng Chứng');
   });
+
+  it('should toggle collapse smoothly using width transition without snapping min/max width', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const aside = el.querySelector('aside') as HTMLElement;
+    const toggleBtn = aside.querySelector('button') as HTMLButtonElement;
+
+    expect(aside.classList.contains('transition-[width]')).toBe(true);
+    expect(aside.classList.contains('min-w-72')).toBe(false);
+    expect(aside.classList.contains('max-w-72')).toBe(false);
+
+    toggleBtn.click();
+    fixture.detectChanges();
+
+    expect(stateService.isSidebarCollapsed()).toBe(true);
+    expect(aside.classList.contains('w-20')).toBe(true);
+    expect(aside.classList.contains('min-w-20')).toBe(false);
+    expect(aside.classList.contains('max-w-20')).toBe(false);
+  });
+
+  it('should wrap expanded content inside an overflow-hidden shell and fixed-width footer to prevent text squishing during transition', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const aside = el.querySelector('aside') as HTMLElement;
+    const clippingShell = aside.querySelector(':scope > div.overflow-hidden');
+    const footerInner = aside.querySelector('.w-\\[247px\\]');
+
+    expect(aside.classList.contains('overflow-hidden')).toBe(false);
+    expect(clippingShell).toBeTruthy();
+    expect(footerInner).toBeTruthy();
+  });
 });

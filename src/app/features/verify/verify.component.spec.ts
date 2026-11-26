@@ -65,7 +65,7 @@ describe('VerifyComponent', () => {
     expect(url).toBe('https://www.google.com/maps?q=10.75,106.65');
   });
 
-  it('should handle on-chain token lookup call', async () => {
+  it('should handle on-chain token lookup call and load process timeline', async () => {
     const lookupSpy = vi.spyOn(evidenceService, 'lookupTokenOnChain').mockResolvedValue({
       found: true,
       tokenId: '1',
@@ -74,12 +74,36 @@ describe('VerifyComponent', () => {
       tokenURI: 'ipfs://test',
       commitmentHash: '0xabc'
     });
+    const timelineSpy = vi.spyOn(evidenceService, 'buildProcessTimeline').mockResolvedValue({
+      targetTokenId: '1',
+      rootTokenId: '1',
+      nodes: [
+        {
+          tokenId: '1',
+          issuer: '0x123',
+          blockTimestamp: 1700000000,
+          tokenURI: 'ipfs://test',
+          commitmentHash: '0xabc',
+          linkIntegrity: 'standalone'
+        }
+      ],
+      totalDurationSeconds: 0,
+      isChainIntact: true
+    });
 
     await component.executeLookup('1');
+    await Promise.resolve();
 
     expect(lookupSpy).toHaveBeenCalledWith('1', 97);
+    expect(timelineSpy).toHaveBeenCalledWith('1', 97);
     expect(component.lookupResult()?.found).toBe(true);
     expect(component.lookupResult()?.tokenId).toBe('1');
+    expect(component.processTimeline()?.nodes.length).toBe(1);
+  });
+
+  it('should format elapsed timeline durations cleanly', () => {
+    expect(component.formatDuration(45)).toContain('45');
+    expect(component.formatDuration(90061)).toContain('1');
   });
 
   it('should verify proof file when file is loaded', async () => {
@@ -120,5 +144,58 @@ describe('VerifyComponent', () => {
     expect(verifyLocalSpy).toHaveBeenCalled();
     expect(verifyOnChainSpy).toHaveBeenCalled();
     expect(component.verifyResult()?.isValid).toBe(true);
+  });
+
+  it('should format elapsed duration and load process timeline on lookup', async () => {
+    expect(component.formatDuration(90061)).toBeTruthy();
+
+    vi.spyOn(evidenceService, 'lookupTokenOnChain').mockResolvedValue({
+      found: true,
+      tokenId: '2',
+      issuer: '0x123',
+      blockTimestamp: 1700003600,
+      tokenURI: 'ipfs://step2',
+      commitmentHash: '0xdef'
+    });
+
+    const timelineSpy = vi.spyOn(evidenceService, 'buildProcessTimeline').mockResolvedValue({
+      targetTokenId: '2',
+      rootTokenId: '1',
+      totalDurationSeconds: 3600,
+      isChainIntact: true,
+      nodes: [
+        {
+          tokenId: '1',
+          issuer: '0x123',
+          blockTimestamp: 1700000000,
+          tokenURI: 'ipfs://root',
+          commitmentHash: '0xabc',
+          linkIntegrity: 'root'
+        },
+        {
+          tokenId: '2',
+          issuer: '0x123',
+          blockTimestamp: 1700003600,
+          tokenURI: 'ipfs://step2',
+          commitmentHash: '0xdef',
+          deltaFromPreviousSeconds: 3600,
+          linkIntegrity: 'valid',
+          processLink: {
+            rootTokenId: '1',
+            parentTokenId: '1',
+            stepIndex: 1,
+            stageType: 'progress',
+            prevCommitmentHash: '0xabc'
+          }
+        }
+      ]
+    });
+
+    await component.executeLookup('2');
+    await Promise.resolve();
+
+    expect(timelineSpy).toHaveBeenCalledWith('2', 97);
+    expect(component.processTimeline()?.nodes.length).toBe(2);
+    expect(component.processTimeline()?.isChainIntact).toBe(true);
   });
 });
