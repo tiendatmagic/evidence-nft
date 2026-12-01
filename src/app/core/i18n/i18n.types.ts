@@ -11,6 +11,7 @@ export interface TranslationDictionary {
   nav: {
     home: string;
     evidence: string;
+    my_evidences: string;
     verify: string;
     about: string;
     contact: string;
@@ -989,6 +990,26 @@ export interface TranslationDictionary {
       process_link_stage: string;
       process_link_verified: string;
       process_link_mismatch: string;
+      result_unverified_onchain: string;
+      result_unverified_onchain_desc: string;
+      public_metadata_verified: string;
+      public_metadata_unfetched: string;
+      onchain_expected_hash: string;
+      url_token_filter: string;
+      clear_url_token_filter: string;
+      mismatched_fields_label: string;
+      reason_local_hash_mismatch: string;
+      reason_attachment_preview_mismatch: string;
+      reason_token_id_mismatch: string;
+      reason_onchain_commitment_mismatch: string;
+      reason_onchain_public_metadata_mismatch: string;
+      reason_onchain_unavailable: string;
+      meta_field_assetName: string;
+      meta_field_category: string;
+      meta_field_description: string;
+      meta_field_image: string;
+      meta_field_commitmentHash: string;
+      meta_field_metadata: string;
     };
     modal: {
       public_desc: string;
@@ -1019,6 +1040,43 @@ export interface TranslationDictionary {
       root_badge: string;
       step_badge: string;
     };
+    mint_modal: {
+      title: string;
+      subtitle: string;
+      token_label: string;
+      asset_label: string;
+      local_backup_notice: string;
+      download_btn: string;
+      downloaded_btn: string;
+      download_success: string;
+      view_vault_btn: string;
+      reopen_btn: string;
+    };
+  };
+  my_evidences: {
+    page_title: string;
+    page_subtitle: string;
+    create_new_btn: string;
+    connect_title: string;
+    connect_desc: string;
+    filter_all: string;
+    filter_with_json: string;
+    filter_onchain: string;
+    search_placeholder: string;
+    local_storage_hint: string;
+    empty_title: string;
+    empty_desc: string;
+    empty_filtered_title: string;
+    empty_filtered_desc: string;
+    local_proof_badge: string;
+    onchain_only_badge: string;
+    onchain_only_desc: string;
+    download_json_btn: string;
+    no_local_proof_toast: string;
+    sync_error: string;
+    delete_confirm_subtitle: string;
+    delete_warning_has_json: string;
+    delete_warning_onchain: string;
   };
   verify_page: {
     page_title: string;

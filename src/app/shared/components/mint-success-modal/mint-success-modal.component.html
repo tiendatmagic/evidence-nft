@@ -1,0 +1,169 @@
+<div class="text-center pt-2 pb-1 space-y-4">
+  <div
+    class="w-16 h-16 rounded-full bg-emerald-500/15 text-emerald-500 border-2 border-emerald-500/30 flex items-center justify-center mx-auto mb-2 shadow-[0_0_35px_rgba(16,185,129,0.25)] ring-4 ring-emerald-500/10 animate-scale-up"
+  >
+    <app-icon name="check-circle" class="w-8 h-8" strokeWidth="2.5" />
+  </div>
+
+  <div class="space-y-1.5">
+    <h3 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
+      {{ 'evidence.mint_modal.title' | translate }}
+    </h3>
+    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+      {{ 'evidence.mint_modal.subtitle' | translate }}
+    </p>
+  </div>
+
+  @if (record(); as rec) {
+    <div
+      class="p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-950/50 border border-slate-200/60 dark:border-slate-800/60 space-y-2.5 text-xs text-left"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold text-slate-400 dark:text-slate-500 select-none">
+          {{ 'evidence.mint_modal.token_label' | translate }}
+        </span>
+        <span class="font-mono font-extrabold text-primary tabular-nums">
+          SBT #{{ rec.tokenId }}
+        </span>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold text-slate-400 dark:text-slate-500 select-none shrink-0">
+          {{ 'evidence.mint_modal.asset_label' | translate }}
+        </span>
+        <span class="font-bold text-slate-900 dark:text-white truncate text-right">
+          {{ rec.publicMetadata.assetName }}
+        </span>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold text-slate-400 dark:text-slate-500 select-none">
+          {{ 'showcase.tx_modal_network' | translate }}
+        </span>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <app-badge variant="secondary">{{ networkName() }}</app-badge>
+        </div>
+      </div>
+
+      @if (rec.publicMetadata.imageIpfsCid) {
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-400 dark:text-slate-500 select-none">IPFS</span>
+          <a
+            [href]="toGatewayUrl(rec.publicMetadata.imageUrl)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 font-bold text-primary hover:underline truncate max-w-[230px] select-none"
+          >
+            <span class="truncate">{{ rec.publicMetadata.imageIpfsCid }}</span>
+            <app-icon name="arrow-up-right" class="w-3.5 h-3.5 shrink-0" />
+          </a>
+        </div>
+      }
+    </div>
+
+    <div
+      class="p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-950/80 border border-slate-200/60 dark:border-slate-800/80 text-left space-y-2 shadow-xs dark:shadow-inner"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 select-none">
+          {{ 'evidence.preview.commitment_label' | translate }}
+        </span>
+        <button
+          type="button"
+          (click)="copyCommitmentHash()"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-[background-color,transform] duration-200 active:scale-95 text-primary bg-primary/10 hover:bg-primary/20 select-none cursor-pointer"
+        >
+          <app-icon [name]="isCopiedHash() ? 'check' : 'copy'" class="w-3.5 h-3.5" strokeWidth="2.5" />
+          <span>{{ isCopiedHash() ? ('common.copied' | translate) : ('common.copy' | translate) }}</span>
+        </button>
+      </div>
+
+      <div
+        class="font-mono text-xs text-slate-800 dark:text-slate-200 break-all leading-relaxed bg-white/90 dark:bg-black/40 p-2.5 rounded-lg border border-slate-200/80 dark:border-slate-800/60 select-all tabular-nums"
+      >
+        {{ rec.commitmentHash }}
+      </div>
+
+      @if (explorerUrl()) {
+        <div class="pt-0.5">
+          <a
+            [href]="explorerUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-xs font-extrabold text-primary hover:underline select-none"
+          >
+            <span>{{ 'showcase.tx_modal_view_explorer' | translate: { explorer: explorerName() } }}</span>
+            <app-icon name="external-link" class="w-3.5 h-3.5" />
+          </a>
+        </div>
+      }
+    </div>
+  }
+
+  <div
+    class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-left flex items-start gap-2.5 text-xs text-emerald-700 dark:text-emerald-300"
+  >
+    <app-icon name="info" class="w-4 h-4 shrink-0 mt-0.5" />
+    <span class="leading-relaxed font-medium">
+      {{ 'evidence.mint_modal.local_backup_notice' | translate }}
+    </span>
+  </div>
+
+  <div class="space-y-2.5 pt-1">
+    <button
+      app-button
+      variant="primary"
+      size="lg"
+      type="button"
+      (click)="downloadProof()"
+      class="w-full justify-center shadow-lg shadow-primary/25 font-bold select-none"
+    >
+      <app-icon [name]="isDownloaded() ? 'check-circle' : 'download'" class="w-5 h-5 mr-1.5" />
+      <span>
+        {{
+          isDownloaded()
+            ? ('evidence.mint_modal.downloaded_btn' | translate)
+            : ('evidence.mint_modal.download_btn' | translate)
+        }}
+      </span>
+    </button>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <button
+        app-button
+        variant="secondary"
+        size="md"
+        type="button"
+        (click)="viewInVault()"
+        class="w-full justify-center select-none"
+      >
+        <app-icon name="archive" class="w-4 h-4 mr-1.5" />
+        <span>{{ 'evidence.mint_modal.view_vault_btn' | translate }}</span>
+      </button>
+
+      <button
+        app-button
+        variant="outline"
+        size="md"
+        type="button"
+        (click)="appendNext()"
+        class="w-full justify-center select-none"
+      >
+        <app-icon name="route" class="w-4 h-4 mr-1.5" />
+        <span>{{ 'evidence.form.process_append_next_btn' | translate }}</span>
+      </button>
+    </div>
+
+    <button
+      app-button
+      variant="cancel"
+      size="md"
+      type="button"
+      (click)="close()"
+      class="w-full justify-center select-none"
+    >
+      {{ 'common.close' | translate }}
+    </button>
+  </div>
+</div>

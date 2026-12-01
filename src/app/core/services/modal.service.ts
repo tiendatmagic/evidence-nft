@@ -1,4 +1,4 @@
-﻿import {
+import {
   Injectable,
   ApplicationRef,
   ComponentRef,
@@ -16,6 +16,16 @@ import {
 } from '@shared/components/delete-confirm-modal/delete-confirm-modal.types';
 import { TxSuccessModalComponent } from '@shared/components/tx-success-modal/tx-success-modal.component';
 import { TxSuccessModalData } from '@shared/components/tx-success-modal/tx-success-modal.types';
+import {
+  MintSuccessModalComponent,
+  MintSuccessModalData,
+  MintSuccessModalResult
+} from '@shared/components/mint-success-modal/mint-success-modal.component';
+import {
+  EvidenceDetailModalComponent,
+  EvidenceDetailModalData,
+  EvidenceDetailModalResult
+} from '@shared/components/evidence-detail-modal/evidence-detail-modal.component';
 import { TranslationService } from './translation.service';
 
 @Injectable({
@@ -97,5 +107,31 @@ export class ModalService {
       showHeader: false,
       data
     });
+  }
+
+  showMintSuccess(data: MintSuccessModalData): ModalRef<MintSuccessModalResult> {
+    return this.open<MintSuccessModalComponent, MintSuccessModalData, MintSuccessModalResult>(
+      MintSuccessModalComponent,
+      {
+        title: this.translationService.t('evidence.mint_modal.title'),
+        size: 'md',
+        closeOnBackdropClick: true,
+        showHeader: false,
+        data
+      }
+    );
+  }
+
+  showEvidenceDetail(data: EvidenceDetailModalData): ModalRef<EvidenceDetailModalResult> {
+    return this.open<EvidenceDetailModalComponent, EvidenceDetailModalData, EvidenceDetailModalResult>(
+      EvidenceDetailModalComponent,
+      {
+        title: data.record.publicMetadata.assetName,
+        size: 'xl',
+        closeOnBackdropClick: true,
+        showHeader: false,
+        data
+      }
+    );
   }
 }

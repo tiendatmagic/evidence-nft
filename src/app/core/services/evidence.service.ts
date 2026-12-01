@@ -107,6 +107,7 @@ export interface EvidenceRecordItem {
   id: string;
   tokenId?: number | string;
   issuer: string;
+  owner?: string;
   blockTimestamp: number;
   tokenURI: string;
   commitmentHash: string;
@@ -116,9 +117,49 @@ export interface EvidenceRecordItem {
   chainId?: number | string;
   isRevealed?: boolean;
   revealedData?: SensitiveEvidencePayload;
+  proofFile?: EvidenceProofFile;
   imageIpfsCid?: string;
   metadataIpfsCid?: string;
   processLink?: ProcessLinkMetadata;
+}
+
+export interface OnChainVerificationResult {
+  isOnChainAvailable: boolean;
+  isVerifiedOnChain?: boolean;
+  isCommitmentMatched?: boolean;
+  isPublicMetadataMatched?: boolean | null;
+  publicMetadataMismatches?: string[];
+  onChainIssuer?: string;
+  onChainTimestamp?: number;
+  onChainHash?: string;
+  onChainTokenUri?: string;
+  onChainMetadata?: any;
+  isParentLinkVerified?: boolean;
+  parentBlockTimestamp?: number;
+  error?: string;
+}
+
+export type ProofOverallStatus = 'valid' | 'invalid' | 'unverified_onchain';
+
+export type ProofFailureReason =
+  | 'local_hash_mismatch'
+  | 'attachment_preview_mismatch'
+  | 'token_id_mismatch'
+  | 'onchain_commitment_mismatch'
+  | 'onchain_public_metadata_mismatch'
+  | 'onchain_unavailable';
+
+export interface ProofVerificationSummary {
+  status: ProofOverallStatus;
+  failureReasons: ProofFailureReason[];
+  isLocalHashValid: boolean;
+  isAttachmentPreviewsValid: boolean;
+  mismatchedAttachmentIds: string[];
+  isTokenIdMatched: boolean;
+  isOnChainAvailable: boolean;
+  isCommitmentMatchedOnChain?: boolean;
+  isPublicMetadataMatchedOnChain?: boolean | null;
+  publicMetadataMismatches: string[];
 }
 
 const STORAGE_KEY = 'evidence_sbt_records_v1';
@@ -183,16 +224,24 @@ export class EvidenceService {
   }
 
   /**
+   * Computes SHA-256 fingerprint (0x...) of raw bytes.
+   */
+  public async calculateBytesSha256(bytes: Uint8Array): Promise<string> {
+    if (typeof window !== 'undefined' && window.crypto?.subtle) {
+      const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+      const hashBuffer = await window.crypto.subtle.digest('SHA-256', buffer);
+      const digest = Array.from(new Uint8Array(hashBuffer));
+      return '0x' + digest.map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return sha256(bytes);
+  }
+
+  /**
    * Computes SHA-256 fingerprint (0x...) of a File or Blob for cryptographic sealing.
    */
   public async calculateFileSha256(file: File | Blob): Promise<string> {
     const buffer = await file.arrayBuffer();
-    if (typeof window !== 'undefined' && window.crypto?.subtle) {
-      const hashBuffer = await window.crypto.subtle.digest('SHA-256', buffer);
-      const bytes = Array.from(new Uint8Array(hashBuffer));
-      return '0x' + bytes.map((b) => b.toString(16).padStart(2, '0')).join('');
-    }
-    return sha256(new Uint8Array(buffer));
+    return this.calculateBytesSha256(new Uint8Array(buffer));
   }
 
   /**
@@ -245,6 +294,93 @@ export class EvidenceService {
   }
 
   /**
+   * Resolves a complete downloadable EvidenceProofFile from a locally stored record, if available.
+   */
+  public getDownloadableProof(record: EvidenceRecordItem): EvidenceProofFile | null {
+    if (record.proofFile) {
+      return record.proofFile;
+    }
+
+    if (!record.revealedData) {
+      return null;
+    }
+
+    const resolvedChainId = Number(record.chainId || 97);
+    return {
+      version: '1.0',
+      standard: 'ERC-5192-COMMIT-REVEAL',
+      tokenId: record.tokenId,
+      chainId: record.chainId ?? resolvedChainId,
+      contractAddress:
+        DEFAULT_EVIDENCE_CONTRACTS[resolvedChainId] ||
+        '0x0000000000000000000000000000000000000000',
+      commitmentHash: record.commitmentHash,
+      publicMetadata: record.publicMetadata,
+      sensitivePayload: record.revealedData,
+      createdIso: new Date(
+        (record.blockTimestamp || Math.floor(Date.now() / 1000)) * 1000
+      ).toISOString(),
+      ipfsTokenUri: record.tokenURI?.startsWith('ipfs://') ? record.tokenURI : undefined
+    };
+  }
+
+  /**
+   * Checks whether the full proof JSON payload is still stored locally for this record.
+   */
+  public hasLocalProof(record: EvidenceRecordItem): boolean {
+    return this.getDownloadableProof(record) !== null;
+  }
+
+  /**
+   * Downloads the locally stored proof JSON file for a given evidence record.
+   */
+  public downloadRecordProof(record: EvidenceRecordItem): boolean {
+    const proof = this.getDownloadableProof(record);
+    if (!proof) return false;
+    this.downloadProofFile(proof);
+    return true;
+  }
+
+  /**
+   * Filters locally cached evidence records owned or issued by the given wallet address.
+   */
+  public getRecordsForWallet(
+    walletAddress: string | null | undefined,
+    chainId?: number | string | null
+  ): EvidenceRecordItem[] {
+    if (!walletAddress) return [];
+    const normalizedWallet = walletAddress.toLowerCase();
+    return this.evidenceList().filter((item) => {
+      const ownerOrIssuer = (item.owner || item.issuer || '').toLowerCase();
+      if (ownerOrIssuer !== normalizedWallet) return false;
+      if (chainId != null && item.chainId != null && String(item.chainId) !== String(chainId)) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  /**
+   * Returns human-readable chain name and ID label.
+   */
+  public getChainDisplayName(chainId?: number | string | null): string {
+    const id = String(chainId || this.web3Service.chainId() || 97);
+    const chain = POPULAR_CHAINS.find((c) => c.chainId === id);
+    return chain ? `${chain.name} · Chain ${chain.chainId}` : `Chain ${id}`;
+  }
+
+  /**
+   * Builds block explorer contract URL for a given chain ID.
+   */
+  public getContractExplorerUrl(chainId?: number | string | null, contractAddress?: string): string {
+    if (!contractAddress) return '';
+    const id = String(chainId || this.web3Service.chainId() || 97);
+    const chain = POPULAR_CHAINS.find((c) => c.chainId === id);
+    const base = chain?.explorerUrl || 'https://testnet.bscscan.com';
+    return `${base}/address/${contractAddress}`;
+  }
+
+  /**
    * Verifies proof file locally by recalculating keccak256 of sensitivePayload.
    */
   public verifyProofLocally(proof: EvidenceProofFile): {
@@ -262,18 +398,205 @@ export class EvidenceService {
   }
 
   /**
-   * Verifies proof file against on-chain smart contract data if contract is deployed.
+   * Verifies inline attachment preview images against their sealed SHA-256 digests.
    */
-  public async verifyProofOnChain(proof: EvidenceProofFile): Promise<{
-    isOnChainAvailable: boolean;
-    isVerifiedOnChain?: boolean;
-    onChainIssuer?: string;
-    onChainTimestamp?: number;
-    onChainHash?: string;
-    isParentLinkVerified?: boolean;
-    parentBlockTimestamp?: number;
-    error?: string;
+  public async verifyAttachmentPreviews(proof: EvidenceProofFile): Promise<{
+    valid: boolean;
+    mismatchedIds: string[];
   }> {
+    const previews = proof.attachmentPreviews;
+    const customFields = proof.sensitivePayload?.customFields || [];
+    if (!previews || customFields.length === 0) {
+      return { valid: true, mismatchedIds: [] };
+    }
+
+    const mismatchedIds: string[] = [];
+    for (const field of customFields) {
+      const preview = previews[field.id];
+      if (!preview) continue;
+      const expectedSha256 = field.fileMeta?.sha256;
+      if (!expectedSha256) {
+        mismatchedIds.push(field.id);
+        continue;
+      }
+
+      try {
+        const commaIndex = preview.indexOf(',');
+        const base64Part = commaIndex >= 0 ? preview.slice(commaIndex + 1) : preview;
+        const binary = atob(base64Part);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const actualSha256 = await this.calculateBytesSha256(bytes);
+        if (actualSha256.toLowerCase() !== expectedSha256.toLowerCase()) {
+          mismatchedIds.push(field.id);
+        }
+      } catch {
+        mismatchedIds.push(field.id);
+      }
+    }
+
+    return {
+      valid: mismatchedIds.length === 0,
+      mismatchedIds
+    };
+  }
+
+  /**
+   * Compares proof file publicMetadata against metadata decoded from on-chain tokenURI.
+   */
+  public comparePublicMetadataWithOnChain(
+    proofPublic: PublicEvidenceMetadata | undefined,
+    onChainMetadata: any,
+    expectedCommitmentHash?: string
+  ): { matched: boolean; mismatches: string[] } {
+    if (!proofPublic || !onChainMetadata || typeof onChainMetadata !== 'object') {
+      return { matched: false, mismatches: ['metadata'] };
+    }
+
+    const mismatches: string[] = [];
+    const attributes: Array<{ trait_type?: string; value?: unknown }> = Array.isArray(onChainMetadata.attributes)
+      ? onChainMetadata.attributes
+      : [];
+    const findTrait = (name: string) =>
+      attributes.find((a) => String(a?.trait_type || '').toLowerCase() === name.toLowerCase());
+
+    const assetTrait = findTrait('Asset Name');
+    const onChainAssetName =
+      assetTrait?.value !== undefined
+        ? String(assetTrait.value).trim()
+        : String(onChainMetadata.name || '')
+            .replace(/^Evidence SBT:\s*/i, '')
+            .trim();
+    if (onChainAssetName && (proofPublic.assetName || '').trim() !== onChainAssetName) {
+      mismatches.push('assetName');
+    }
+
+    const categoryTrait = findTrait('Category');
+    if (
+      categoryTrait?.value !== undefined &&
+      (proofPublic.category || '').trim() !== String(categoryTrait.value).trim()
+    ) {
+      mismatches.push('category');
+    }
+
+    if (
+      onChainMetadata.description !== undefined &&
+      (proofPublic.description || '').trim() !== String(onChainMetadata.description || '').trim()
+    ) {
+      mismatches.push('description');
+    }
+
+    const cidTrait = findTrait('IPFS Image CID');
+    const onChainImage = String(onChainMetadata.image || '').trim();
+    const onChainCid =
+      (cidTrait?.value ? String(cidTrait.value).trim() : '') || this.extractIpfsCid(onChainImage);
+    const proofCid = (proofPublic.imageIpfsCid || '').trim();
+    const proofUrl = (proofPublic.imageUrl || '').trim();
+    const proofUrlCid = this.extractIpfsCid(proofUrl);
+
+    if (onChainCid) {
+      const cidMismatch = proofCid ? proofCid !== onChainCid : proofUrlCid !== onChainCid;
+      const urlMismatch = Boolean(proofUrl) && proofUrlCid !== onChainCid;
+      if (cidMismatch || urlMismatch) {
+        mismatches.push('image');
+      }
+    } else if (onChainImage && proofUrl !== onChainImage) {
+      mismatches.push('image');
+    }
+
+    const commitTrait = findTrait('Commitment Hash');
+    if (
+      expectedCommitmentHash &&
+      commitTrait?.value &&
+      String(commitTrait.value).toLowerCase() !== expectedCommitmentHash.toLowerCase()
+    ) {
+      mismatches.push('commitmentHash');
+    }
+
+    return {
+      matched: mismatches.length === 0,
+      mismatches
+    };
+  }
+
+  /**
+   * Evaluates combined local, attachment, URL tokenId, and on-chain verification results.
+   */
+  public evaluateProofVerification(
+    proof: EvidenceProofFile,
+    localResult: { isValid: boolean; calculatedHash: string; expectedHash: string },
+    onChainResult: OnChainVerificationResult | null,
+    expectedTokenId?: string | null,
+    attachmentCheck: { valid: boolean; mismatchedIds: string[] } = { valid: true, mismatchedIds: [] }
+  ): ProofVerificationSummary {
+    const isTokenIdMatched =
+      !expectedTokenId || String(proof.tokenId ?? '').trim() === String(expectedTokenId).trim();
+
+    const failureReasons: ProofFailureReason[] = [];
+    if (!localResult.isValid) {
+      failureReasons.push('local_hash_mismatch');
+    }
+    if (!attachmentCheck.valid) {
+      failureReasons.push('attachment_preview_mismatch');
+    }
+    if (!isTokenIdMatched) {
+      failureReasons.push('token_id_mismatch');
+    }
+
+    const isOnChainAvailable = Boolean(onChainResult?.isOnChainAvailable);
+    const isCommitmentMatchedOnChain =
+      onChainResult?.isCommitmentMatched ??
+      (isOnChainAvailable ? onChainResult?.isVerifiedOnChain : undefined);
+    const isPublicMetadataMatchedOnChain = onChainResult?.isPublicMetadataMatched;
+    const publicMetadataMismatches = onChainResult?.publicMetadataMismatches || [];
+
+    if (!isOnChainAvailable) {
+      failureReasons.push('onchain_unavailable');
+    } else {
+      if (isCommitmentMatchedOnChain === false) {
+        failureReasons.push('onchain_commitment_mismatch');
+      }
+      if (isPublicMetadataMatchedOnChain === false) {
+        failureReasons.push('onchain_public_metadata_mismatch');
+      }
+    }
+
+    const hasTamperFailure =
+      !localResult.isValid ||
+      !attachmentCheck.valid ||
+      !isTokenIdMatched ||
+      isCommitmentMatchedOnChain === false ||
+      isPublicMetadataMatchedOnChain === false;
+
+    let status: ProofOverallStatus;
+    if (hasTamperFailure) {
+      status = 'invalid';
+    } else if (!isOnChainAvailable) {
+      status = 'unverified_onchain';
+    } else {
+      status = 'valid';
+    }
+
+    return {
+      status,
+      failureReasons,
+      isLocalHashValid: localResult.isValid,
+      isAttachmentPreviewsValid: attachmentCheck.valid,
+      mismatchedAttachmentIds: attachmentCheck.mismatchedIds,
+      isTokenIdMatched,
+      isOnChainAvailable,
+      isCommitmentMatchedOnChain,
+      isPublicMetadataMatchedOnChain,
+      publicMetadataMismatches
+    };
+  }
+
+  /**
+   * Verifies proof file against on-chain smart contract data and tokenURI metadata.
+   */
+  public async verifyProofOnChain(proof: EvidenceProofFile): Promise<OnChainVerificationResult> {
     const chainId = Number(proof.chainId || this.web3Service.chainId() || 97);
     const contractAddress = proof.contractAddress || DEFAULT_EVIDENCE_CONTRACTS[chainId];
 
@@ -291,9 +614,29 @@ export class EvidenceService {
       const onChainHash: string = record.commitmentHash;
       const onChainIssuer: string = record.issuer;
       const onChainTimestamp: number = Number(record.blockTimestamp);
+      const onChainTokenUri: string = record.tokenURI || '';
 
       const localHash = this.calculateCommitmentHash(proof.sensitivePayload);
-      const isVerifiedOnChain = onChainHash.toLowerCase() === localHash.toLowerCase();
+      const isCommitmentMatched = onChainHash.toLowerCase() === localHash.toLowerCase();
+
+      let onChainMetadata: any = null;
+      let isPublicMetadataMatched: boolean | null = null;
+      let publicMetadataMismatches: string[] = [];
+
+      if (onChainTokenUri) {
+        onChainMetadata = await this.parseTokenUriMetadata(onChainTokenUri);
+        if (onChainMetadata) {
+          const metaCheck = this.comparePublicMetadataWithOnChain(
+            proof.publicMetadata,
+            onChainMetadata,
+            onChainHash
+          );
+          isPublicMetadataMatched = metaCheck.matched;
+          publicMetadataMismatches = metaCheck.mismatches;
+        }
+      }
+
+      const isVerifiedOnChain = isCommitmentMatched && isPublicMetadataMatched !== false;
 
       let isParentLinkVerified: boolean | undefined;
       let parentBlockTimestamp: number | undefined;
@@ -313,9 +656,14 @@ export class EvidenceService {
       return {
         isOnChainAvailable: true,
         isVerifiedOnChain,
+        isCommitmentMatched,
+        isPublicMetadataMatched,
+        publicMetadataMismatches,
         onChainIssuer,
         onChainTimestamp,
         onChainHash,
+        onChainTokenUri,
+        onChainMetadata,
         isParentLinkVerified,
         parentBlockTimestamp
       };
@@ -325,6 +673,16 @@ export class EvidenceService {
         error: err?.message || 'Failed to query on-chain evidence record'
       };
     }
+  }
+
+  private extractIpfsCid(uri: string): string {
+    const trimmed = (uri || '').trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('ipfs://')) {
+      return trimmed.slice(7).split(/[/?#]/)[0];
+    }
+    const match = trimmed.match(/\/ipfs\/([a-zA-Z0-9]+)/);
+    return match ? match[1] : '';
   }
 
   /**
@@ -597,15 +955,23 @@ export class EvidenceService {
     const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, provider);
 
     const total = Number(await (contract as any)['totalEvidences']());
-    const maxScan = Math.min(total, 100);
-    const existingIds = new Set(this.evidenceList().map((e) => String(e.tokenId)));
+    const startId = Math.max(1, total - 99);
+    const existingByToken = new Map<string, EvidenceRecordItem>();
+    for (const item of this.evidenceList()) {
+      if (item.tokenId != null && (!item.chainId || String(item.chainId) === String(targetChainId))) {
+        existingByToken.set(String(item.tokenId), item);
+      }
+    }
+
     let addedCount = 0;
+    const normalizedWallet = walletAddress.toLowerCase();
 
     const batchSize = 8;
-    for (let i = 1; i <= maxScan; i += batchSize) {
+    for (let i = total; i >= startId; i -= batchSize) {
       const batch: number[] = [];
-      for (let j = i; j < i + batchSize && j <= maxScan; j++) {
-        if (!existingIds.has(String(j))) {
+      for (let j = i; j > i - batchSize && j >= startId; j--) {
+        const existing = existingByToken.get(String(j));
+        if (!existing || !existing.owner) {
           batch.push(j);
         }
       }
@@ -614,8 +980,11 @@ export class EvidenceService {
       const records = await Promise.all(
         batch.map(async (id) => {
           try {
-            const rec = await (contract as any)['getEvidence'](id);
-            return { id, rec };
+            const [rec, ownerAddr] = await Promise.all([
+              (contract as any)['getEvidence'](id),
+              (contract as any)['ownerOf'](id).catch(() => null)
+            ]);
+            return { id, rec, ownerAddr: ownerAddr ? String(ownerAddr) : undefined };
           } catch {
             return null;
           }
@@ -625,7 +994,24 @@ export class EvidenceService {
       for (const item of records) {
         if (!item) continue;
         const issuer: string = item.rec.issuer;
-        if (issuer.toLowerCase() !== walletAddress.toLowerCase()) continue;
+        const owner: string = item.ownerAddr || issuer;
+        const isOwnedByWallet =
+          owner.toLowerCase() === normalizedWallet || issuer.toLowerCase() === normalizedWallet;
+        if (!isOwnedByWallet) continue;
+
+        const existing = existingByToken.get(String(item.id));
+        if (existing) {
+          this.saveEvidenceRecord({
+            ...existing,
+            owner,
+            issuer: existing.issuer || issuer,
+            chainId: existing.chainId ?? targetChainId,
+            networkName: existing.networkName || chainInfo?.name || 'BSC Testnet',
+            blockTimestamp: existing.blockTimestamp || Number(item.rec.blockTimestamp),
+            tokenURI: existing.tokenURI || String(item.rec.tokenURI || '')
+          });
+          continue;
+        }
 
         const tokenURI: string = item.rec.tokenURI;
         const metadata = await this.parseTokenUriMetadata(tokenURI);
@@ -638,9 +1024,10 @@ export class EvidenceService {
           : undefined;
 
         const recordItem: EvidenceRecordItem = {
-          id: `evd-${item.id}`,
+          id: `evd-${targetChainId}-${item.id}`,
           tokenId: String(item.id),
           issuer,
+          owner,
           blockTimestamp: Number(item.rec.blockTimestamp),
           tokenURI,
           commitmentHash: String(item.rec.commitmentHash),
@@ -823,9 +1210,10 @@ export class EvidenceService {
     };
 
     const record: EvidenceRecordItem = {
-      id: `evd-${tokenId}`,
+      id: `evd-${chainId}-${tokenId}`,
       tokenId,
       issuer: userAddress,
+      owner: userAddress,
       blockTimestamp: Math.floor(Date.now() / 1000),
       tokenURI,
       commitmentHash,
@@ -835,13 +1223,13 @@ export class EvidenceService {
       chainId,
       isRevealed: true,
       revealedData: sensitivePayload,
+      proofFile,
       imageIpfsCid,
       metadataIpfsCid,
       ...(processLink ? { processLink } : {})
     };
 
     this.saveEvidenceRecord(record);
-    this.downloadProofFile(proofFile);
 
     return { record, proofFile };
   }
@@ -884,7 +1272,20 @@ export class EvidenceService {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     } catch {
-      // LocalStorage full or private browsing
+      try {
+        const compacted = items.map((item) => ({
+          ...item,
+          publicMetadata: item.publicMetadata.imageUrl?.startsWith('data:')
+            ? { ...item.publicMetadata, imageUrl: '' }
+            : item.publicMetadata,
+          proofFile: item.proofFile
+            ? { ...item.proofFile, attachmentPreviews: undefined }
+            : undefined
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(compacted));
+      } catch {
+        // LocalStorage full or private browsing
+      }
     }
   }
 }

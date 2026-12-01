@@ -8,13 +8,16 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import {
   EvidenceService,
   EvidenceProofFile,
   CustomEvidenceFieldType,
   ProcessTimelineResult,
-  ProcessStageType
+  ProcessStageType,
+  OnChainVerificationResult,
+  ProofVerificationSummary,
+  ProofFailureReason
 } from '@core/services/evidence.service';
 import { StateService } from '@core/services/state.service';
 import { TranslationService } from '@core/services/translation.service';
@@ -53,8 +56,10 @@ export class VerifyComponent implements OnInit {
   public readonly translationService = inject(TranslationService);
   private readonly toastService = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   public readonly activeTab = signal<'proof' | 'lookup' | 'guide'>('proof');
+  public readonly routeTokenId = signal<string | null>(null);
 
   public readonly tabOptions = computed(() => [
     {
@@ -82,19 +87,24 @@ export class VerifyComponent implements OnInit {
     calculatedHash: string;
     expectedHash: string;
   } | null>(null);
-  public readonly onChainVerifyResult = signal<{
-    isOnChainAvailable: boolean;
-    isVerifiedOnChain?: boolean;
-    onChainIssuer?: string;
-    onChainTimestamp?: number;
-    onChainHash?: string;
-    isParentLinkVerified?: boolean;
-    parentBlockTimestamp?: number;
-    error?: string;
-  } | null>(null);
+  public readonly onChainVerifyResult = signal<OnChainVerificationResult | null>(null);
+  public readonly verificationSummary = signal<ProofVerificationSummary | null>(null);
   public readonly fileVerificationStates = signal<
     Record<string, { matched: boolean; actualSha256: string; fileName: string }>
   >({});
+
+  public readonly activeChainDisplay = computed(() =>
+    this.evidenceService.getChainDisplayName(
+      this.verifyProofFile()?.chainId || this.stateService.chainId()
+    )
+  );
+
+  public readonly explorerContractUrl = computed(() =>
+    this.evidenceService.getContractExplorerUrl(
+      this.verifyProofFile()?.chainId || this.stateService.chainId(),
+      this.verifyProofFile()?.contractAddress
+    )
+  );
 
   // Tab 2: On-chain token lookup state
   public readonly lookupTokenId = signal<string>('1');
@@ -115,17 +125,34 @@ export class VerifyComponent implements OnInit {
   public ngOnInit(): void {
     this.route.queryParams.subscribe((params) => {
       if (params['tokenId']) {
-        this.lookupTokenId.set(String(params['tokenId']));
+        const tokenId = String(params['tokenId']);
+        this.routeTokenId.set(tokenId);
+        this.lookupTokenId.set(tokenId);
         this.activeTab.set('lookup');
-        this.executeLookup(String(params['tokenId']));
-      } else if (params['tab'] === 'lookup') {
-        this.activeTab.set('lookup');
+        this.executeLookup(tokenId);
+      } else {
+        this.routeTokenId.set(null);
+        if (params['tab'] === 'lookup') {
+          this.activeTab.set('lookup');
+        }
       }
     });
   }
 
   public onTabChange(tab: string): void {
     this.activeTab.set(tab as 'proof' | 'lookup' | 'guide');
+  }
+
+  public clearRouteTokenId(): void {
+    this.routeTokenId.set(null);
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tokenId: null },
+      queryParamsHandling: 'merge'
+    });
+    if (this.verifyProofFile() && this.verifyResult()) {
+      void this.executeVerification();
+    }
   }
 
   public toGatewayUrl(uri: string): string {
@@ -159,6 +186,7 @@ export class VerifyComponent implements OnInit {
         this.verifyProofFile.set(parsed);
         this.verifyResult.set(null);
         this.onChainVerifyResult.set(null);
+        this.verificationSummary.set(null);
         this.fileVerificationStates.set({});
         this.toastService.success(this.translationService.t('evidence.verify.key_file_loaded'));
       } catch {
@@ -183,17 +211,42 @@ export class VerifyComponent implements OnInit {
       const localResult = this.evidenceService.verifyProofLocally(proof);
       this.verifyResult.set(localResult);
 
-      const onChainResult = await this.evidenceService.verifyProofOnChain(proof);
+      const [onChainResult, attachmentCheck] = await Promise.all([
+        this.evidenceService.verifyProofOnChain(proof),
+        this.evidenceService.verifyAttachmentPreviews(proof)
+      ]);
       this.onChainVerifyResult.set(onChainResult);
 
-      if (localResult.isValid) {
+      const summary = this.evidenceService.evaluateProofVerification(
+        proof,
+        localResult,
+        onChainResult,
+        this.routeTokenId(),
+        attachmentCheck
+      );
+      this.verificationSummary.set(summary);
+
+      if (summary.status === 'valid') {
         this.toastService.success(this.translationService.t('evidence.verify.result_valid'));
+      } else if (summary.status === 'unverified_onchain') {
+        this.toastService.warning(this.translationService.t('evidence.verify.result_unverified_onchain'));
       } else {
         this.toastService.error(this.translationService.t('evidence.verify.result_invalid'));
       }
     } finally {
       this.isVerifying.set(false);
     }
+  }
+
+  public getFailureReasonText(reason: ProofFailureReason): string {
+    return this.translationService.t(`evidence.verify.reason_${reason}`);
+  }
+
+  public formatMismatchedFields(fields?: string[]): string {
+    if (!fields || fields.length === 0) return '';
+    return fields
+      .map((f) => this.translationService.t(`evidence.verify.meta_field_${f}`))
+      .join(', ');
   }
 
   // --- On-Chain Lookup Handler ---

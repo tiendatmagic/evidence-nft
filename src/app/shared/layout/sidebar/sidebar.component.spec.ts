@@ -34,6 +34,7 @@ describe('SidebarComponent', () => {
     expect(aside?.classList.contains('w-20')).toBe(false);
     expect(aside?.textContent).toContain('Evidence');
     expect(aside?.textContent).toContain('Tạo Bằng Chứng');
+    expect(aside?.textContent).toContain('Bằng Chứng Của Bạn');
     expect(aside?.textContent).toContain('Xác Thực Bằng Chứng');
   });
 

@@ -1,0 +1,244 @@
+<div class="max-w-[1530px] mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+  <!-- Header Section -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+          {{ 'my_evidences.page_title' | translate }}
+        </h1>
+        <span class="text-xs font-mono text-slate-500 dark:text-slate-400">
+          {{ 'evidence.badge_sbt' | translate }}
+        </span>
+        @if (stateService.isConnected() && stateService.address()) {
+          <app-badge variant="primary" size="sm" rounded="full">
+            <span class="font-mono">{{ stateService.address() | appShortAddress }}</span>
+          </app-badge>
+        }
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        {{ 'my_evidences.page_subtitle' | translate }}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      @if (stateService.isConnected()) {
+        <button
+          type="button"
+          app-button
+          variant="secondary"
+          size="md"
+          class="select-none"
+          [loading]="isSyncingChain()"
+          (click)="syncFromBlockchain(false)"
+        >
+          <app-icon name="sync" class="w-4 h-4 mr-1.5" />
+          <span>
+            {{
+              isSyncingChain()
+                ? ('evidence.history.sync_onchain_loading' | translate)
+                : ('evidence.history.sync_onchain_btn' | translate)
+            }}
+          </span>
+        </button>
+      }
+      <a
+        routerLink="/evidence"
+        class="btn btn-primary btn-md select-none"
+      >
+        <app-icon name="plus" class="w-4 h-4 mr-1.5" />
+        <span>{{ 'my_evidences.create_new_btn' | translate }}</span>
+      </a>
+    </div>
+  </div>
+
+  @if (!stateService.isConnected()) {
+    <div class="app-card p-6 sm:p-10 rounded-[15px]">
+      <app-empty-state
+        iconName="wallet"
+        size="lg"
+        [title]="'my_evidences.connect_title' | translate"
+        [description]="'my_evidences.connect_desc' | translate"
+        [actionText]="'header.connect_wallet' | translate"
+        (action)="stateService.connectWallet()"
+      />
+    </div>
+  } @else {
+    <!-- Filters & Search Bar -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="shrink-0 max-w-full">
+        <app-tab-group
+          [options]="filterOptions()"
+          [activeValue]="filterMode()"
+          (valueChange)="onFilterChange($event)"
+          size="md"
+        />
+      </div>
+
+      <div class="w-full md:w-80">
+        <app-custom-search-input
+          [ngModel]="searchQuery()"
+          (valueChange)="searchQuery.set($event)"
+          [placeholder]="'my_evidences.search_placeholder' | translate"
+        />
+      </div>
+    </div>
+
+    <!-- Local Backup Info Banner -->
+    <div class="p-4 rounded-[15px] bg-primary/[0.06] dark:bg-secondary/[0.08] border border-primary/15 dark:border-secondary/20 flex items-start gap-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+      <app-icon name="info" class="w-5 h-5 text-primary dark:text-secondary shrink-0 mt-0.5" />
+      <p class="leading-relaxed">
+        {{ 'my_evidences.local_storage_hint' | translate }}
+      </p>
+    </div>
+
+    @if (isSyncingChain() && walletRecords().length === 0) {
+      <div class="app-card p-8 rounded-[15px] flex flex-col items-center justify-center gap-3 text-center">
+        <app-icon name="spinner" class="w-8 h-8 text-primary animate-spin" />
+        <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">
+          {{ 'evidence.history.sync_onchain_loading' | translate }}
+        </p>
+      </div>
+    } @else if (filteredRecords().length === 0) {
+      <app-empty-state
+        iconName="archive"
+        size="md"
+        [title]="
+          walletRecords().length === 0
+            ? ('my_evidences.empty_title' | translate)
+            : ('my_evidences.empty_filtered_title' | translate)
+        "
+        [description]="
+          walletRecords().length === 0
+            ? ('my_evidences.empty_desc' | translate)
+            : ('my_evidences.empty_filtered_desc' | translate)
+        "
+        [actionText]="walletRecords().length === 0 ? ('my_evidences.create_new_btn' | translate) : undefined"
+        (action)="goToCreateEvidence()"
+      />
+    } @else {
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        @for (item of filteredRecords(); track item.id) {
+          <div class="app-card p-5 rounded-[15px] space-y-4 flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-mono font-bold text-primary tabular-nums whitespace-nowrap">
+                    SBT #{{ item.tokenId }}
+                  </span>
+                  @if (item.processLink || item.publicMetadata.processLink; as pLink) {
+                    <app-badge variant="secondary" size="sm" rounded="full">
+                      {{ 'evidence.history.step_badge' | translate:{ step: pLink.stepIndex } }} · #{{ pLink.parentTokenId }}→
+                    </app-badge>
+                  } @else {
+                    <app-badge variant="info" size="sm" rounded="full">
+                      {{ 'evidence.history.root_badge' | translate }}
+                    </app-badge>
+                  }
+                </div>
+                <span class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
+                  {{ item.blockTimestamp * 1000 | date:'dd/MM/yyyy HH:mm' }}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <div class="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 shrink-0 relative flex items-center justify-center">
+                  @if (item.publicMetadata.imageUrl) {
+                    <img
+                      [src]="toGatewayUrl(item.publicMetadata.imageUrl)"
+                      [alt]="item.publicMetadata.assetName"
+                      class="w-full h-full object-cover"
+                    />
+                  } @else {
+                    <app-icon name="photo" class="w-6 h-6 text-slate-400 dark:text-slate-600" />
+                  }
+                </div>
+                <div class="min-w-0 flex-1 space-y-1">
+                  <h3 class="font-semibold text-sm text-slate-900 dark:text-white truncate">
+                    {{ item.publicMetadata.assetName }}
+                  </h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+                    {{ item.publicMetadata.description || '-' }}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Local JSON Backup Status -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                @if (hasLocalProof(item)) {
+                  <app-badge variant="success" size="sm" rounded="full">
+                    <app-icon name="check-circle" class="w-3.5 h-3.5 mr-1" />
+                    <span>{{ 'my_evidences.local_proof_badge' | translate }}</span>
+                  </app-badge>
+                } @else {
+                  <app-badge variant="neutral" size="sm" rounded="full">
+                    <app-icon name="blockchain" class="w-3.5 h-3.5 mr-1" />
+                    <span>{{ 'my_evidences.onchain_only_badge' | translate }}</span>
+                  </app-badge>
+                }
+                @if (item.networkName) {
+                  <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                    {{ item.networkName }}
+                  </span>
+                }
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/50 dark:border-slate-800/60 font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400 break-all line-clamp-1">
+                Commit: {{ item.commitmentHash }}
+              </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+              @if (hasLocalProof(item)) {
+                <button
+                  type="button"
+                  (click)="downloadProof(item)"
+                  class="btn btn-primary btn-sm w-full justify-center whitespace-nowrap select-none"
+                >
+                  <app-icon name="download" class="w-4 h-4 mr-1.5" />
+                  <span>{{ 'my_evidences.download_json_btn' | translate }}</span>
+                </button>
+              }
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  (click)="openRecordDetails(item)"
+                  class="btn btn-outline btn-sm flex-1 justify-center whitespace-nowrap select-none"
+                >
+                  <app-icon name="eye" class="w-4 h-4 mr-1" />
+                  <span>{{ 'evidence.history.view_btn' | translate }}</span>
+                </button>
+                <a
+                  [routerLink]="['/verify']"
+                  [queryParams]="{ tokenId: item.tokenId }"
+                  class="btn btn-ghost btn-sm text-primary hover:bg-primary/10 p-2 shrink-0 select-none"
+                  [title]="'nav.verify' | translate"
+                >
+                  <app-icon name="shield-check" class="w-4 h-4" />
+                </a>
+                <button
+                  type="button"
+                  (click)="confirmDeleteLocal(item)"
+                  class="btn btn-ghost btn-sm text-rose-500 hover:bg-rose-500/10 p-2 shrink-0 select-none"
+                  [title]="'evidence.history.delete_title' | translate"
+                >
+                  <app-icon name="trash" class="w-4 h-4" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                (click)="appendNextFromRecord(item)"
+                class="btn btn-secondary btn-sm w-full justify-center whitespace-nowrap select-none"
+                [title]="'evidence.history.add_milestone_btn' | translate"
+              >
+                <app-icon name="route" class="w-4 h-4 mr-1.5" />
+                <span>{{ 'evidence.history.add_milestone_btn' | translate }}</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

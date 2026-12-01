@@ -10,6 +10,13 @@
           {{ 'evidence.badge_sbt' | translate }}
         </span>
         <a
+          routerLink="/my-evidences"
+          class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-primary hover:opacity-80 transition-[opacity] duration-150 cursor-pointer select-none"
+        >
+          <span>{{ 'nav.my_evidences' | translate }}</span>
+          <app-icon name="arrow-up-right" class="w-3.5 h-3.5" />
+        </a>
+        <a
           routerLink="/verify"
           class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-primary hover:opacity-80 transition-[opacity] duration-150 cursor-pointer select-none"
         >
@@ -690,23 +697,32 @@
                   <span>{{ 'evidence.form.download_proof_btn' | translate }}</span>
                 </button>
                 <a
-                  [routerLink]="['/verify']"
-                  [queryParams]="{ tokenId: lastMintResult()?.record?.tokenId }"
+                  routerLink="/my-evidences"
                   class="btn btn-outline btn-sm flex-1 justify-center select-none"
                 >
-                  <app-icon name="shield-check" class="w-4 h-4 mr-1.5" />
-                  <span>{{ 'nav.verify' | translate }}</span>
+                  <app-icon name="archive" class="w-4 h-4 mr-1.5" />
+                  <span>{{ 'nav.my_evidences' | translate }}</span>
                   <app-icon name="arrow-up-right" class="w-3.5 h-3.5" />
                 </a>
               </div>
-              <button
-                type="button"
-                (click)="appendNextFromMintResult()"
-                class="btn btn-primary btn-sm w-full justify-center select-none"
-              >
-                <app-icon name="route" class="w-4 h-4 mr-1.5" />
-                <span>{{ 'evidence.form.process_append_next_btn' | translate }}</span>
-              </button>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  (click)="openMintSuccessModal()"
+                  class="btn btn-outline btn-sm w-full justify-center select-none"
+                >
+                  <app-icon name="eye" class="w-4 h-4 mr-1.5" />
+                  <span>{{ 'evidence.mint_modal.reopen_btn' | translate }}</span>
+                </button>
+                <button
+                  type="button"
+                  (click)="appendNextFromMintResult()"
+                  class="btn btn-primary btn-sm w-full justify-center select-none"
+                >
+                  <app-icon name="route" class="w-4 h-4 mr-1.5" />
+                  <span>{{ 'evidence.form.process_append_next_btn' | translate }}</span>
+                </button>
+              </div>
             </div>
           }
         </div>
@@ -768,41 +784,62 @@
         </button>
 
         <!-- Verification Results -->
-        @if (verifyResult()) {
-          @if (verifyResult()?.isValid) {
-            <div class="p-5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-4 animate-fadeIn">
-              <div class="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-semibold text-base">
-                <app-icon name="check-circle" class="w-5 h-5 shrink-0" />
-                <span>{{ 'evidence.verify.result_valid' | translate }}</span>
+        @if (verificationSummary(); as summary) {
+          @if (summary.status !== 'invalid') {
+            <div
+              class="p-5 rounded-xl border space-y-4 animate-fadeIn"
+              [class.bg-emerald-500/10]="summary.status === 'valid'"
+              [class.border-emerald-500/25]="summary.status === 'valid'"
+              [class.bg-amber-500/10]="summary.status === 'unverified_onchain'"
+              [class.border-amber-500/25]="summary.status === 'unverified_onchain'"
+            >
+              <div
+                class="flex items-center gap-2 font-semibold text-base"
+                [class.text-emerald-700]="summary.status === 'valid'"
+                [class.dark:text-emerald-400]="summary.status === 'valid'"
+                [class.text-amber-700]="summary.status === 'unverified_onchain'"
+                [class.dark:text-amber-400]="summary.status === 'unverified_onchain'"
+              >
+                <app-icon [name]="summary.status === 'valid' ? 'check-circle' : 'warning'" class="w-5 h-5 shrink-0" />
+                <span>{{ (summary.status === 'valid' ? 'evidence.verify.result_valid' : 'evidence.verify.result_unverified_onchain') | translate }}</span>
               </div>
               <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                {{ 'evidence.verify.result_valid_desc' | translate }}
+                {{ (summary.status === 'valid' ? 'evidence.verify.result_valid_desc' : 'evidence.verify.result_unverified_onchain_desc') | translate }}
               </p>
 
               <!-- On-chain Blockchain Verification Status -->
-              @if (onChainVerifyResult()) {
+              @if (onChainVerifyResult(); as onChain) {
                 <div class="p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-                  [class.bg-emerald-500/10]="onChainVerifyResult()?.isVerifiedOnChain"
-                  [class.border-emerald-500/25]="onChainVerifyResult()?.isVerifiedOnChain"
-                  [class.bg-amber-500/10]="!onChainVerifyResult()?.isVerifiedOnChain"
-                  [class.border-amber-500/25]="!onChainVerifyResult()?.isVerifiedOnChain"
+                  [class.bg-emerald-500/10]="onChain.isVerifiedOnChain"
+                  [class.border-emerald-500/25]="onChain.isVerifiedOnChain"
+                  [class.bg-amber-500/10]="!onChain.isVerifiedOnChain"
+                  [class.border-amber-500/25]="!onChain.isVerifiedOnChain"
                 >
                   <div class="flex items-center gap-2">
-                    <app-icon [name]="onChainVerifyResult()?.isVerifiedOnChain ? 'check-circle' : 'info'" class="w-4 h-4 shrink-0" [class.text-emerald-600]="onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-emerald-400]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-600]="!onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-amber-400]="!onChainVerifyResult()?.isVerifiedOnChain" />
-                    <div>
-                      <span class="font-semibold block" [class.text-emerald-700]="onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-emerald-300]="onChainVerifyResult()?.isVerifiedOnChain" [class.text-amber-700]="!onChainVerifyResult()?.isVerifiedOnChain" [class.dark:text-amber-300]="!onChainVerifyResult()?.isVerifiedOnChain">
-                        {{ onChainVerifyResult()?.isVerifiedOnChain ? ('evidence.verify.onchain_verified' | translate) : ('evidence.verify.onchain_unverified' | translate) }}
+                    <app-icon [name]="onChain.isVerifiedOnChain ? 'check-circle' : 'info'" class="w-4 h-4 shrink-0" [class.text-emerald-600]="onChain.isVerifiedOnChain" [class.dark:text-emerald-400]="onChain.isVerifiedOnChain" [class.text-amber-600]="!onChain.isVerifiedOnChain" [class.dark:text-amber-400]="!onChain.isVerifiedOnChain" />
+                    <div class="space-y-0.5">
+                      <span class="font-semibold block" [class.text-emerald-700]="onChain.isVerifiedOnChain" [class.dark:text-emerald-300]="onChain.isVerifiedOnChain" [class.text-amber-700]="!onChain.isVerifiedOnChain" [class.dark:text-amber-300]="!onChain.isVerifiedOnChain">
+                        {{ onChain.isVerifiedOnChain ? ('evidence.verify.onchain_verified' | translate) : ('evidence.verify.onchain_unverified' | translate) }}
                       </span>
-                      @if (onChainVerifyResult()?.isVerifiedOnChain) {
-                        <span class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                          {{ 'evidence.verify.onchain_block_label' | translate }}: #{{ onChainVerifyResult()?.onChainTimestamp }} · {{ 'evidence.verify.onchain_issuer_label' | translate }}: {{ onChainVerifyResult()?.onChainIssuer }}
+                      @if (onChain.isVerifiedOnChain) {
+                        <span class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums block">
+                          {{ 'evidence.verify.onchain_block_label' | translate }}: {{ (onChain.onChainTimestamp || 0) * 1000 | date:'dd/MM/yyyy HH:mm:ss' }} · {{ 'evidence.verify.onchain_issuer_label' | translate }}: {{ onChain.onChainIssuer }}
                         </span>
+                        @if (summary.isPublicMetadataMatchedOnChain === true) {
+                          <span class="text-xs text-emerald-700 dark:text-emerald-400 block font-medium">
+                            {{ 'evidence.verify.public_metadata_verified' | translate }}
+                          </span>
+                        } @else if (summary.isPublicMetadataMatchedOnChain === null && onChain.onChainTokenUri) {
+                          <span class="text-xs text-amber-700 dark:text-amber-400 block font-medium">
+                            {{ 'evidence.verify.public_metadata_unfetched' | translate }}
+                          </span>
+                        }
                       }
                     </div>
                   </div>
-                  @if (verifyProofFile()?.contractAddress) {
+                  @if (explorerContractUrl()) {
                     <a
-                      [href]="'https://testnet.bscscan.com/address/' + verifyProofFile()?.contractAddress"
+                      [href]="explorerContractUrl()"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="inline-flex items-center gap-1 font-medium text-primary hover:underline text-xs shrink-0"
@@ -951,247 +988,31 @@
               <p class="text-xs text-rose-700 dark:text-rose-300">
                 {{ 'evidence.verify.result_invalid_desc' | translate }}
               </p>
-              <div class="text-xs font-mono tabular-nums space-y-1 text-slate-500">
+              <ul class="space-y-1.5 text-xs text-rose-700 dark:text-rose-300 list-disc pl-5">
+                @for (reason of summary.failureReasons; track reason) {
+                  <li>
+                    <span class="font-semibold">{{ getFailureReasonText(reason) }}</span>
+                    @if (reason === 'onchain_public_metadata_mismatch' && summary.publicMetadataMismatches.length) {
+                      <span class="block font-mono text-xs mt-0.5 text-slate-700 dark:text-slate-300">
+                        {{ 'evidence.verify.mismatched_fields_label' | translate }}: {{ formatMismatchedFields(summary.publicMetadataMismatches) }}
+                        @if (onChainVerifyResult()?.onChainMetadata?.name) {
+                          · On-chain: "{{ onChainVerifyResult()?.onChainMetadata?.name }}" vs File: "{{ verifyProofFile()?.publicMetadata?.assetName }}"
+                        }
+                      </span>
+                    }
+                  </li>
+                }
+              </ul>
+              <div class="text-xs font-mono tabular-nums space-y-1 text-slate-500 break-all">
+                @if (onChainVerifyResult()?.onChainHash) {
+                  <div>{{ 'evidence.verify.onchain_expected_hash' | translate }} <span class="text-slate-800 dark:text-slate-200">{{ onChainVerifyResult()?.onChainHash }}</span></div>
+                }
                 <div>{{ 'evidence.verify.expected_hash' | translate }} <span class="text-slate-800 dark:text-slate-200">{{ verifyResult()?.expectedHash }}</span></div>
                 <div>{{ 'evidence.verify.calculated_hash' | translate }} <span class="text-rose-600 dark:text-rose-400">{{ verifyResult()?.calculatedHash }}</span></div>
               </div>
             </div>
           }
         }
-      </div>
-    </div>
-  }
-
-  <!-- TAB 3: EVIDENCE VAULT / HISTORY -->
-  @if (activeTab() === 'history') {
-    <div class="space-y-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 class="text-lg font-semibold text-slate-900 dark:text-white tabular-nums">
-          {{ 'evidence.history.title' | translate }} ({{ evidenceService.evidenceList().length }})
-        </h2>
-        <button
-          type="button"
-          app-button
-          variant="secondary"
-          size="sm"
-          class="self-start sm:self-auto select-none"
-          [loading]="isSyncingChain()"
-          (click)="syncFromBlockchain()"
-        >
-          <app-icon name="sync" class="w-4 h-4 mr-1.5" />
-          <span>{{ isSyncingChain() ? ('evidence.history.sync_onchain_loading' | translate) : ('evidence.history.sync_onchain_btn' | translate) }}</span>
-        </button>
-      </div>
-
-      @if (evidenceService.evidenceList().length === 0) {
-        <app-empty-state
-          icon="archive"
-          [title]="'evidence.history.empty_title' | translate"
-          [description]="'evidence.history.empty_desc' | translate"
-        />
-      } @else {
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          @for (item of evidenceService.evidenceList(); track item.id) {
-            <div class="app-card p-5 rounded-[15px] space-y-4 flex flex-col justify-between">
-              <div class="space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                    <span class="text-xs font-mono font-medium text-primary tabular-nums whitespace-nowrap">
-                      SBT #{{ item.tokenId }}
-                    </span>
-                    @if (item.processLink || item.publicMetadata.processLink; as pLink) {
-                      <app-badge variant="secondary" size="sm" rounded="full">
-                        {{ 'evidence.history.step_badge' | translate:{ step: pLink.stepIndex } }} · #{{ pLink.parentTokenId }}→
-                      </app-badge>
-                    } @else {
-                      <app-badge variant="info" size="sm" rounded="full">
-                        {{ 'evidence.history.root_badge' | translate }}
-                      </app-badge>
-                    }
-                  </div>
-                  <span class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
-                    {{ item.blockTimestamp * 1000 | date:'dd/MM/yyyy HH:mm' }}
-                  </span>
-                </div>
-
-                <div class="flex items-center gap-3">
-                  <div class="w-14 h-14 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 shrink-0 relative">
-                    <img [src]="toGatewayUrl(item.publicMetadata.imageUrl)" alt="Evidence" class="w-full h-full object-cover" />
-                  </div>
-                  <div class="min-w-0">
-                    <h3 class="font-semibold text-sm text-slate-900 dark:text-white truncate">
-                      {{ item.publicMetadata.assetName }}
-                    </h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
-                      {{ item.publicMetadata.description }}
-                    </p>
-                  </div>
-                </div>
-
-                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/50 dark:border-slate-800/60 font-mono text-xs tabular-nums text-slate-600 dark:text-slate-400 break-all line-clamp-1">
-                  Commit: {{ item.commitmentHash }}
-                </div>
-              </div>
-
-              <div class="space-y-2 pt-2">
-                <div class="flex items-center gap-2">
-                  <button
-                    type="button"
-                    (click)="openRecordDetails(item)"
-                    class="btn btn-outline btn-sm flex-1 justify-center whitespace-nowrap select-none"
-                  >
-                    <app-icon name="eye" class="w-4 h-4 mr-1" />
-                    <span>{{ 'evidence.history.view_btn' | translate }}</span>
-                  </button>
-                  <a
-                    [routerLink]="['/verify']"
-                    [queryParams]="{ tokenId: item.tokenId }"
-                    class="btn btn-ghost btn-sm text-primary hover:bg-primary/10 p-2 shrink-0 select-none"
-                    [title]="'nav.verify' | translate"
-                  >
-                    <app-icon name="shield-check" class="w-4 h-4" />
-                  </a>
-                  <button
-                    type="button"
-                    (click)="deleteRecord(item.id)"
-                    class="btn btn-ghost btn-sm text-rose-500 hover:bg-rose-500/10 p-2 shrink-0 select-none"
-                    [title]="'evidence.history.delete_title' | translate"
-                  >
-                    <app-icon name="trash" class="w-4 h-4" />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  (click)="appendNextFromRecord(item)"
-                  class="btn btn-secondary btn-sm w-full justify-center whitespace-nowrap select-none"
-                  [title]="'evidence.history.add_milestone_btn' | translate"
-                >
-                  <app-icon name="route" class="w-4 h-4 mr-1.5" />
-                  <span>{{ 'evidence.history.add_milestone_btn' | translate }}</span>
-                </button>
-              </div>
-            </div>
-          }
-        </div>
-      }
-    </div>
-  }
-
-  <!-- Record Details Modal -->
-  @if (selectedRecord()) {
-    <div
-      class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/40 animate-modal-backdrop-in select-none"
-      (click)="closeRecordDetails()"
-    >
-      <div
-        class="glass-dialog rounded-[15px] border border-slate-200/60 dark:border-slate-800/60 max-w-xl w-full p-6 space-y-5 animate-modal-in"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-xs font-mono font-medium text-primary tabular-nums shrink-0">
-              SBT #{{ selectedRecord()?.tokenId }}
-            </span>
-            <h3 class="font-semibold text-base text-slate-900 dark:text-white truncate">
-              {{ selectedRecord()?.publicMetadata?.assetName }}
-            </h3>
-          </div>
-          <button
-            type="button"
-            (click)="closeRecordDetails()"
-            class="btn-close"
-            [attr.aria-label]="'common.close' | translate"
-          >
-            <app-icon name="close" class="w-4 h-4" />
-          </button>
-        </div>
-
-        <div class="w-full h-48 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 relative">
-          <img [src]="toGatewayUrl(selectedRecord()?.publicMetadata?.imageUrl || '')" alt="Evidence" class="w-full h-full object-cover" />
-          @if (selectedRecord()?.publicMetadata?.imageIpfsCid || selectedRecord()?.imageIpfsCid) {
-            <a
-              [href]="toGatewayUrl(selectedRecord()?.publicMetadata?.imageUrl || '')"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-slate-950/80 hover:bg-slate-950 text-xs font-medium text-white flex items-center gap-1.5 transition-[background-color] duration-150 cursor-pointer select-none"
-            >
-              <app-icon name="external-link" class="w-3.5 h-3.5" />
-              <span>IPFS Gateway</span>
-            </a>
-          }
-        </div>
-
-        <div class="space-y-3 text-xs">
-          <div>
-            <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.public_desc' | translate }}</span>
-            <span class="text-slate-800 dark:text-slate-200">{{ selectedRecord()?.publicMetadata?.description }}</span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.serial' | translate }}</span>
-              <span class="text-slate-800 dark:text-slate-200 font-semibold">{{ selectedRecord()?.revealedData?.deviceSerial || 'N/A' }}</span>
-            </div>
-            <div>
-              <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.gps' | translate }}</span>
-              <span class="text-slate-800 dark:text-slate-200 font-semibold tabular-nums">
-                @if (selectedRecord()?.revealedData?.gps) {
-                  {{ selectedRecord()?.revealedData?.gps?.lat }}, {{ selectedRecord()?.revealedData?.gps?.lng }}
-                } @else {
-                  {{ 'evidence.modal.no_gps' | translate }}
-                }
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.private_notes' | translate }}</span>
-            <span class="text-slate-700 dark:text-slate-300">{{ selectedRecord()?.revealedData?.privateNotes || ('evidence.modal.no_notes' | translate) }}</span>
-          </div>
-
-          @if (selectedRecord()?.revealedData?.customFields?.length) {
-            <div class="space-y-1.5">
-              <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.custom_fields' | translate }}</span>
-              <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                @for (cf of selectedRecord()?.revealedData?.customFields; track cf.id) {
-                  <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="font-semibold text-slate-800 dark:text-slate-200">{{ cf.label }}</span>
-                      <span class="text-xs font-medium text-primary whitespace-nowrap">{{ getFieldTypeLabel(cf.type) }}</span>
-                    </div>
-                    @if (cf.fileMeta) {
-                      <div class="text-xs text-slate-600 dark:text-slate-300">
-                        {{ cf.fileMeta.name }} ({{ formatFileSize(cf.fileMeta.size) }})
-                      </div>
-                      <div class="font-mono text-xs tabular-nums text-emerald-700 dark:text-emerald-400 break-all">
-                        SHA-256: {{ cf.fileMeta.sha256 }}
-                      </div>
-                    } @else {
-                      <div class="text-slate-700 dark:text-slate-300 break-words">{{ cf.value || '-' }}</div>
-                    }
-                  </div>
-                }
-              </div>
-            </div>
-          }
-
-          <div>
-            <span class="text-slate-500 dark:text-slate-400 block font-medium">{{ 'evidence.modal.commitment_hash' | translate }}</span>
-            <span class="font-mono tabular-nums text-emerald-700 dark:text-emerald-400 break-all">{{ selectedRecord()?.commitmentHash }}</span>
-          </div>
-        </div>
-
-        <div class="pt-2">
-          <button
-            app-button
-            variant="cancel"
-            size="md"
-            class="w-full justify-center select-none"
-            (click)="closeRecordDetails()"
-          >
-            {{ 'common.close' | translate }}
-          </button>
-        </div>
       </div>
     </div>
   }

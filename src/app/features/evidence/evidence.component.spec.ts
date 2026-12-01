@@ -54,8 +54,8 @@ describe('EvidenceComponent', () => {
     component.onTabChange('verify');
     expect(component.activeTab()).toBe('verify');
 
-    component.onTabChange('history');
-    expect(component.activeTab()).toBe('history');
+    component.onTabChange('create');
+    expect(component.activeTab()).toBe('create');
   });
 
   it('should compute live commitment hash without error', () => {

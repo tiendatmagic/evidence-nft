@@ -3,15 +3,19 @@ import {
   signal,
   computed,
   inject,
+  DestroyRef,
+  OnInit,
   OnDestroy,
   ChangeDetectionStrategy
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { StateService } from '@core/services/state.service';
 import { TranslationService } from '@core/services/translation.service';
 import { ToastService } from '@core/services/toast.service';
+import { ModalService } from '@core/services/modal.service';
 import {
   EvidenceService,
   EvidenceProofFile,
@@ -21,7 +25,10 @@ import {
   CustomEvidenceField,
   CustomEvidenceFieldType,
   ProcessLinkMetadata,
-  ProcessStageType
+  ProcessStageType,
+  OnChainVerificationResult,
+  ProofVerificationSummary,
+  ProofFailureReason
 } from '@core/services/evidence.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
@@ -31,7 +38,6 @@ import { CustomSelectComponent } from '@shared/components/custom-select/custom-s
 import { CustomDatePickerComponent } from '@shared/components/custom-date-picker/custom-date-picker.component';
 import { FileUploadComponent, UploadFileItem } from '@shared/components/file-upload/file-upload.component';
 import { TabGroupComponent, TabOption } from '@shared/components/tab-group/tab-group.component';
-import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 export interface CustomFieldDraft extends CustomEvidenceField {
@@ -58,7 +64,6 @@ const MAX_INLINE_PREVIEW_BYTES = 512 * 1024;
     CustomDatePickerComponent,
     FileUploadComponent,
     TabGroupComponent,
-    EmptyStateComponent,
     TranslatePipe
   ],
   templateUrl: './evidence.component.html',
@@ -66,13 +71,17 @@ const MAX_INLINE_PREVIEW_BYTES = 512 * 1024;
     class: 'block w-full min-h-screen'
   }
 })
-export class EvidenceComponent implements OnDestroy {
+export class EvidenceComponent implements OnInit, OnDestroy {
   public readonly stateService = inject(StateService);
   public readonly translationService = inject(TranslationService);
   public readonly toastService = inject(ToastService);
   public readonly evidenceService = inject(EvidenceService);
+  private readonly modalService = inject(ModalService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
-  public readonly activeTab = signal<'create' | 'verify' | 'history'>('create');
+  public readonly activeTab = signal<'create' | 'verify'>('create');
 
   // Form Fields - Process Timeline Linking (Multi-NFT Chain)
   public readonly processMode = signal<'root' | 'append'>('root');
@@ -80,7 +89,6 @@ export class EvidenceComponent implements OnDestroy {
   public readonly stageType = signal<ProcessStageType>('progress');
   public readonly stageLabel = signal<string>('');
   public readonly isLoadingParent = signal<boolean>(false);
-  public readonly isSyncingChain = signal<boolean>(false);
   public readonly selectedParentContext = signal<{
     tokenId: string;
     rootTokenId: string;
@@ -127,20 +135,16 @@ export class EvidenceComponent implements OnDestroy {
     calculatedHash: string;
     expectedHash: string;
   } | null>(null);
-  public readonly onChainVerifyResult = signal<{
-    isOnChainAvailable: boolean;
-    isVerifiedOnChain?: boolean;
-    onChainIssuer?: string;
-    onChainTimestamp?: number;
-    onChainHash?: string;
-    isParentLinkVerified?: boolean;
-    parentBlockTimestamp?: number;
-    error?: string;
-  } | null>(null);
+  public readonly onChainVerifyResult = signal<OnChainVerificationResult | null>(null);
+  public readonly verificationSummary = signal<ProofVerificationSummary | null>(null);
   public readonly isVerifying = signal<boolean>(false);
 
-  // Details Modal for History
-  public readonly selectedRecord = signal<EvidenceRecordItem | null>(null);
+  public readonly explorerContractUrl = computed(() =>
+    this.evidenceService.getContractExplorerUrl(
+      this.verifyProofFile()?.chainId || this.stateService.chainId(),
+      this.verifyProofFile()?.contractAddress
+    )
+  );
 
   public readonly tabOptions = computed<TabOption[]>(() => [
     {
@@ -152,12 +156,6 @@ export class EvidenceComponent implements OnDestroy {
       value: 'verify',
       label: this.translationService.t('evidence.tab_verify'),
       icon: 'shield-check'
-    },
-    {
-      value: 'history',
-      label: this.translationService.t('evidence.tab_history'),
-      icon: 'archive',
-      badge: this.evidenceService.evidenceList().length
     }
   ]);
 
@@ -197,12 +195,16 @@ export class EvidenceComponent implements OnDestroy {
     { value: 'resolution', label: this.translationService.t('evidence.form.process_stage_resolution') }
   ]);
 
-  public readonly parentVaultOptions = computed(() =>
-    this.evidenceService.evidenceList().map((item) => ({
+  public readonly parentVaultOptions = computed(() => {
+    const addr = this.stateService.address();
+    const list = addr
+      ? this.evidenceService.getRecordsForWallet(addr, this.stateService.chainId())
+      : this.evidenceService.evidenceList();
+    return list.map((item) => ({
       value: String(item.tokenId || item.id),
       label: `#${item.tokenId} · ${item.publicMetadata.assetName}`
-    }))
-  );
+    }));
+  });
 
   private readonly activeProcessLink = computed<ProcessLinkMetadata | undefined>(() => {
     if (this.processMode() !== 'append') return undefined;
@@ -234,6 +236,31 @@ export class EvidenceComponent implements OnDestroy {
     };
     return this.evidenceService.calculateCommitmentHash(payload);
   });
+
+  public ngOnInit(): void {
+    this.route.queryParams
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const parentTokenId = params['parentTokenId'];
+        if (!parentTokenId) return;
+
+        const activeChainId = this.stateService.chainId();
+        const existsLocally = this.evidenceService
+          .evidenceList()
+          .some(
+            (e) =>
+              String(e.tokenId) === String(parentTokenId) &&
+              (!activeChainId || !e.chainId || String(e.chainId) === String(activeChainId))
+          );
+
+        this.activeTab.set('create');
+        if (existsLocally) {
+          this.selectParentFromVault(String(parentTokenId));
+        } else {
+          void this.loadParentFromChain(String(parentTokenId));
+        }
+      });
+  }
 
   public ngOnDestroy(): void {
     this.objectUrls.forEach((url) => URL.revokeObjectURL(url));
@@ -395,7 +422,7 @@ export class EvidenceComponent implements OnDestroy {
     });
   }
 
-  public onTabChange(tab: 'create' | 'verify' | 'history'): void {
+  public onTabChange(tab: 'create' | 'verify'): void {
     this.activeTab.set(tab);
   }
 
@@ -410,7 +437,14 @@ export class EvidenceComponent implements OnDestroy {
 
   public selectParentFromVault(tokenId: string): void {
     if (!tokenId) return;
-    const item = this.evidenceService.evidenceList().find((e) => String(e.tokenId) === String(tokenId));
+    const activeChainId = this.stateService.chainId();
+    const list = this.evidenceService.evidenceList();
+    const item =
+      list.find(
+        (e) =>
+          String(e.tokenId) === String(tokenId) &&
+          (!activeChainId || !e.chainId || String(e.chainId) === String(activeChainId))
+      ) || list.find((e) => String(e.tokenId) === String(tokenId));
     if (!item) return;
 
     const existingLink = item.processLink || item.publicMetadata.processLink;
@@ -484,11 +518,13 @@ export class EvidenceComponent implements OnDestroy {
 
   public clearParentLink(): void {
     this.setProcessMode('root');
-  }
-
-  public appendNextFromRecord(record: EvidenceRecordItem): void {
-    this.activeTab.set('create');
-    this.selectParentFromVault(String(record.tokenId));
+    if (this.route.snapshot.queryParamMap.has('parentTokenId')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { parentTokenId: null },
+        queryParamsHandling: 'merge'
+      });
+    }
   }
 
   public appendNextFromMintResult(): void {
@@ -503,29 +539,6 @@ export class EvidenceComponent implements OnDestroy {
     this.stageLabel.set('');
     this.salt.set(this.evidenceService.generateRandomSalt());
     this.selectParentFromVault(String(mintRes.record.tokenId));
-  }
-
-  public async syncFromBlockchain(): Promise<void> {
-    if (!this.stateService.isConnected()) {
-      this.toastService.warning(this.translationService.t('evidence.form.wallet_required'));
-      this.stateService.connectWallet();
-      return;
-    }
-
-    this.isSyncingChain.set(true);
-    try {
-      const targetChainId = Number(this.stateService.chainId() || 97);
-      const count = await this.evidenceService.syncWalletEvidencesFromChain(targetChainId);
-      if (count > 0) {
-        this.toastService.success(
-          this.translationService.t('evidence.history.sync_onchain_done', { count })
-        );
-      } else {
-        this.toastService.warning(this.translationService.t('evidence.history.sync_onchain_none'));
-      }
-    } finally {
-      this.isSyncingChain.set(false);
-    }
   }
 
   public getStageLabel(stage?: ProcessStageType): string {
@@ -624,11 +637,27 @@ export class EvidenceComponent implements OnDestroy {
       );
       this.lastMintResult.set(result);
       this.toastService.success(this.translationService.t('evidence.form.success_title'));
+      this.openMintSuccessModal(result);
     } catch (err: any) {
       this.toastService.error(err?.message || this.translationService.t('evidence.form.mint_error'));
     } finally {
       this.isMinting.set(false);
     }
+  }
+
+  public openMintSuccessModal(result = this.lastMintResult()): void {
+    if (!result) return;
+    const modalRef = this.modalService.showMintSuccess({
+      record: result.record,
+      proofFile: result.proofFile
+    });
+    modalRef.afterClosed$.subscribe((action) => {
+      if (action === 'view_vault') {
+        void this.router.navigate(['/my-evidences']);
+      } else if (action === 'append_next') {
+        this.appendNextFromMintResult();
+      }
+    });
   }
 
   public toGatewayUrl(uriOrCid: string): string {
@@ -659,6 +688,7 @@ export class EvidenceComponent implements OnDestroy {
           this.verifyProofFile.set(parsed);
           this.verifyResult.set(null);
           this.onChainVerifyResult.set(null);
+          this.verificationSummary.set(null);
           this.fileVerificationStates.set({});
           this.toastService.success(this.translationService.t('evidence.verify.key_file_loaded'));
         } catch {
@@ -681,11 +711,25 @@ export class EvidenceComponent implements OnDestroy {
       const res = this.evidenceService.verifyProofLocally(proof);
       this.verifyResult.set(res);
 
-      const onChainRes = await this.evidenceService.verifyProofOnChain(proof);
+      const [onChainRes, attachmentCheck] = await Promise.all([
+        this.evidenceService.verifyProofOnChain(proof),
+        this.evidenceService.verifyAttachmentPreviews(proof)
+      ]);
       this.onChainVerifyResult.set(onChainRes);
 
-      if (res.isValid) {
+      const summary = this.evidenceService.evaluateProofVerification(
+        proof,
+        res,
+        onChainRes,
+        null,
+        attachmentCheck
+      );
+      this.verificationSummary.set(summary);
+
+      if (summary.status === 'valid') {
         this.toastService.success(this.translationService.t('evidence.verify.result_valid'));
+      } else if (summary.status === 'unverified_onchain') {
+        this.toastService.warning(this.translationService.t('evidence.verify.result_unverified_onchain'));
       } else {
         this.toastService.error(this.translationService.t('evidence.verify.result_invalid'));
       }
@@ -694,19 +738,14 @@ export class EvidenceComponent implements OnDestroy {
     }
   }
 
-  public openRecordDetails(record: EvidenceRecordItem): void {
-    this.selectedRecord.set(record);
+  public getFailureReasonText(reason: ProofFailureReason): string {
+    return this.translationService.t(`evidence.verify.reason_${reason}`);
   }
 
-  public closeRecordDetails(): void {
-    this.selectedRecord.set(null);
-  }
-
-  public deleteRecord(id: string): void {
-    this.evidenceService.deleteEvidenceRecord(id);
-    this.toastService.warning(this.translationService.t('evidence.history.delete_success'));
-    if (this.selectedRecord()?.id === id) {
-      this.selectedRecord.set(null);
-    }
+  public formatMismatchedFields(fields?: string[]): string {
+    if (!fields || fields.length === 0) return '';
+    return fields
+      .map((f) => this.translationService.t(`evidence.verify.meta_field_${f}`))
+      .join(', ');
   }
 }

@@ -144,6 +144,53 @@ describe('VerifyComponent', () => {
     expect(verifyLocalSpy).toHaveBeenCalled();
     expect(verifyOnChainSpy).toHaveBeenCalled();
     expect(component.verifyResult()?.isValid).toBe(true);
+    expect(component.verificationSummary()?.status).toBe('valid');
+  });
+
+  it('should mark verification summary invalid when on-chain publicMetadata mismatches', async () => {
+    const dummyProof: EvidenceProofFile = {
+      version: '1.0',
+      standard: 'ERC-5192-COMMIT-REVEAL',
+      tokenId: '3',
+      commitmentHash: '0x111',
+      publicMetadata: {
+        assetName: 'Iphone 18.5',
+        category: 'damage',
+        description: 'Test',
+        imageUrl: ''
+      },
+      sensitivePayload: {
+        salt: '0x222',
+        deviceSerial: 'SERIAL1',
+        privateNotes: 'Notes',
+        clientTimestamp: 1700000000
+      },
+      createdIso: new Date().toISOString()
+    };
+
+    component.verifyProofFile.set(dummyProof);
+
+    vi.spyOn(evidenceService, 'verifyProofLocally').mockReturnValue({
+      isValid: true,
+      calculatedHash: '0x111',
+      expectedHash: '0x111'
+    });
+
+    vi.spyOn(evidenceService, 'verifyProofOnChain').mockResolvedValue({
+      isOnChainAvailable: true,
+      isVerifiedOnChain: false,
+      isCommitmentMatched: true,
+      isPublicMetadataMatched: false,
+      publicMetadataMismatches: ['assetName'],
+      onChainHash: '0x111',
+      onChainMetadata: { name: 'Evidence SBT: Iphone 18' }
+    });
+
+    await component.executeVerification();
+
+    expect(component.verificationSummary()?.status).toBe('invalid');
+    expect(component.verificationSummary()?.failureReasons).toContain('onchain_public_metadata_mismatch');
+    expect(component.verificationSummary()?.publicMetadataMismatches).toEqual(['assetName']);
   });
 
   it('should format elapsed duration and load process timeline on lookup', async () => {
