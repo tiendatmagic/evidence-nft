@@ -16,8 +16,7 @@ import {
   ProcessTimelineResult,
   ProcessStageType,
   OnChainVerificationResult,
-  ProofVerificationSummary,
-  ProofFailureReason
+  ProofVerificationSummary
 } from '@core/services/evidence.service';
 import { StateService } from '@core/services/state.service';
 import { TranslationService } from '@core/services/translation.service';
@@ -100,9 +99,10 @@ export class VerifyComponent implements OnInit {
   );
 
   public readonly explorerContractUrl = computed(() =>
-    this.evidenceService.getContractExplorerUrl(
+    this.evidenceService.getEvidenceExplorerUrl(
       this.verifyProofFile()?.chainId || this.stateService.chainId(),
-      this.verifyProofFile()?.contractAddress
+      this.verifyProofFile()?.contractAddress,
+      this.onChainVerifyResult()?.onChainTxHash || this.verifyProofFile()?.txHash
     )
   );
 
@@ -236,17 +236,6 @@ export class VerifyComponent implements OnInit {
     } finally {
       this.isVerifying.set(false);
     }
-  }
-
-  public getFailureReasonText(reason: ProofFailureReason): string {
-    return this.translationService.t(`evidence.verify.reason_${reason}`);
-  }
-
-  public formatMismatchedFields(fields?: string[]): string {
-    if (!fields || fields.length === 0) return '';
-    return fields
-      .map((f) => this.translationService.t(`evidence.verify.meta_field_${f}`))
-      .join(', ');
   }
 
   // --- On-Chain Lookup Handler ---

@@ -95,6 +95,7 @@ export interface EvidenceProofFile {
   tokenId?: number | string;
   chainId?: number | string;
   contractAddress?: string;
+  txHash?: string;
   commitmentHash: string;
   publicMetadata: PublicEvidenceMetadata;
   sensitivePayload: SensitiveEvidencePayload;
@@ -132,6 +133,7 @@ export interface OnChainVerificationResult {
   onChainIssuer?: string;
   onChainTimestamp?: number;
   onChainHash?: string;
+  onChainTxHash?: string;
   onChainTokenUri?: string;
   onChainMetadata?: any;
   isParentLinkVerified?: boolean;
@@ -378,6 +380,26 @@ export class EvidenceService {
     const chain = POPULAR_CHAINS.find((c) => c.chainId === id);
     const base = chain?.explorerUrl || 'https://testnet.bscscan.com';
     return `${base}/address/${contractAddress}`;
+  }
+
+  /**
+   * Builds explorer URL prioritizing the mint transaction hash when available.
+   */
+  public getEvidenceExplorerUrl(
+    chainId?: number | string | null,
+    contractAddress?: string,
+    txHash?: string | null
+  ): string {
+    const id = String(chainId || this.web3Service.chainId() || 97);
+    const chain = POPULAR_CHAINS.find((c) => c.chainId === id);
+    const base = chain?.explorerUrl || 'https://testnet.bscscan.com';
+    if (txHash) {
+      return `${base}/tx/${txHash}`;
+    }
+    if (contractAddress) {
+      return `${base}/address/${contractAddress}`;
+    }
+    return '';
   }
 
   /**
@@ -653,6 +675,15 @@ export class EvidenceService {
         }
       }
 
+      const onChainTxHash = await this.resolveMintTxHash(
+        provider,
+        contract,
+        proof.tokenId,
+        chainId,
+        onChainTimestamp,
+        proof.txHash
+      );
+
       return {
         isOnChainAvailable: true,
         isVerifiedOnChain,
@@ -662,6 +693,7 @@ export class EvidenceService {
         onChainIssuer,
         onChainTimestamp,
         onChainHash,
+        onChainTxHash,
         onChainTokenUri,
         onChainMetadata,
         isParentLinkVerified,
@@ -672,6 +704,51 @@ export class EvidenceService {
         isOnChainAvailable: false,
         error: err?.message || 'Failed to query on-chain evidence record'
       };
+    }
+  }
+
+  private async resolveMintTxHash(
+    provider: JsonRpcProvider,
+    contract: Contract,
+    tokenId: number | string,
+    chainId: number,
+    onChainTimestamp: number,
+    proofTxHash?: string
+  ): Promise<string | undefined> {
+    if (proofTxHash) {
+      return proofTxHash;
+    }
+
+    const localMatch = this.evidenceList().find(
+      (item) =>
+        String(item.tokenId) === String(tokenId) &&
+        (!item.chainId || Number(item.chainId) === chainId) &&
+        Boolean(item.txHash)
+    );
+    if (localMatch?.txHash) {
+      return localMatch.txHash;
+    }
+
+    try {
+      const latestBlock = await provider.getBlock('latest');
+      if (!latestBlock) return undefined;
+
+      const sampleFrom = Math.max(0, latestBlock.number - 5000);
+      const sampleBlock = sampleFrom < latestBlock.number ? await provider.getBlock(sampleFrom) : null;
+      const blockSpan = sampleBlock ? latestBlock.number - sampleBlock.number : 0;
+      const timeSpan = sampleBlock ? Math.max(1, latestBlock.timestamp - sampleBlock.timestamp) : 0;
+      const avgBlockTime = blockSpan > 0 && timeSpan > 0 ? timeSpan / blockSpan : 0.75;
+
+      const secondsAgo = Math.max(0, latestBlock.timestamp - onChainTimestamp);
+      const estimatedBlock = Math.max(0, Math.round(latestBlock.number - secondsAgo / avgBlockTime));
+      const fromBlock = Math.max(0, estimatedBlock - 4000);
+      const toBlock = Math.min(latestBlock.number, estimatedBlock + 4000);
+
+      const filter = contract.filters['EvidenceMinted'](tokenId);
+      const logs = await contract.queryFilter(filter, fromBlock, toBlock);
+      return logs[0]?.transactionHash;
+    } catch {
+      return undefined;
     }
   }
 
@@ -1199,6 +1276,7 @@ export class EvidenceService {
       tokenId,
       chainId,
       contractAddress: contractAddress || '0x0000000000000000000000000000000000000000',
+      ...(txHash ? { txHash } : {}),
       commitmentHash,
       publicMetadata,
       sensitivePayload,

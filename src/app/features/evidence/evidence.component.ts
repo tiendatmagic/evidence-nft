@@ -27,8 +27,7 @@ import {
   ProcessLinkMetadata,
   ProcessStageType,
   OnChainVerificationResult,
-  ProofVerificationSummary,
-  ProofFailureReason
+  ProofVerificationSummary
 } from '@core/services/evidence.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
@@ -140,9 +139,10 @@ export class EvidenceComponent implements OnInit, OnDestroy {
   public readonly isVerifying = signal<boolean>(false);
 
   public readonly explorerContractUrl = computed(() =>
-    this.evidenceService.getContractExplorerUrl(
+    this.evidenceService.getEvidenceExplorerUrl(
       this.verifyProofFile()?.chainId || this.stateService.chainId(),
-      this.verifyProofFile()?.contractAddress
+      this.verifyProofFile()?.contractAddress,
+      this.onChainVerifyResult()?.onChainTxHash || this.verifyProofFile()?.txHash
     )
   );
 
@@ -736,16 +736,5 @@ export class EvidenceComponent implements OnInit, OnDestroy {
     } finally {
       this.isVerifying.set(false);
     }
-  }
-
-  public getFailureReasonText(reason: ProofFailureReason): string {
-    return this.translationService.t(`evidence.verify.reason_${reason}`);
-  }
-
-  public formatMismatchedFields(fields?: string[]): string {
-    if (!fields || fields.length === 0) return '';
-    return fields
-      .map((f) => this.translationService.t(`evidence.verify.meta_field_${f}`))
-      .join(', ');
   }
 }

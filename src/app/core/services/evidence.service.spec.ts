@@ -437,4 +437,13 @@ describe('EvidenceService', () => {
     expect(service.hasLocalProof(onchainOnly)).toBe(false);
     expect(service.getDownloadableProof(onchainOnly)).toBeNull();
   });
+
+  it('should build explorer URL prioritizing mint txHash and falling back to contract address', () => {
+    expect(
+      service.getEvidenceExplorerUrl(97, '0xaF57AEF1410a9B32de06A29125C99DfdD9831b15', '0x1234abcd')
+    ).toBe('https://testnet.bscscan.com/tx/0x1234abcd');
+    expect(
+      service.getEvidenceExplorerUrl(97, '0xaF57AEF1410a9B32de06A29125C99DfdD9831b15')
+    ).toBe('https://testnet.bscscan.com/address/0xaF57AEF1410a9B32de06A29125C99DfdD9831b15');
+  });
 });

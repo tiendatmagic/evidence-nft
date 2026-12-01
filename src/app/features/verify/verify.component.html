@@ -325,7 +325,7 @@
               </div>
             </div>
           } @else {
-            <div class="p-5 sm:p-6 rounded-xl bg-rose-500/10 border border-rose-500/25 space-y-4 animate-fadeIn">
+            <div class="p-5 sm:p-6 rounded-xl bg-rose-500/10 border border-rose-500/25 space-y-3 animate-fadeIn">
               <div class="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-semibold text-base">
                 <app-icon name="warning" class="w-5 h-5 shrink-0" />
                 <span>{{ 'evidence.verify.result_invalid' | translate }}</span>
@@ -333,35 +333,6 @@
               <p class="text-xs sm:text-sm text-rose-700 dark:text-rose-300">
                 {{ 'evidence.verify.result_invalid_desc' | translate }}
               </p>
-
-              <ul class="space-y-1.5 text-xs text-rose-700 dark:text-rose-300 list-disc pl-5">
-                @for (reason of summary.failureReasons; track reason) {
-                  <li>
-                    <span class="font-semibold">{{ getFailureReasonText(reason) }}</span>
-                    @if (reason === 'onchain_public_metadata_mismatch' && summary.publicMetadataMismatches.length) {
-                      <span class="block font-mono text-xs mt-0.5 text-slate-700 dark:text-slate-300">
-                        {{ 'evidence.verify.mismatched_fields_label' | translate }}: {{ formatMismatchedFields(summary.publicMetadataMismatches) }}
-                        @if (onChainVerifyResult()?.onChainMetadata?.name) {
-                          · On-chain: "{{ onChainVerifyResult()?.onChainMetadata?.name }}" vs File: "{{ verifyProofFile()?.publicMetadata?.assetName }}"
-                        }
-                      </span>
-                    }
-                    @if (reason === 'token_id_mismatch') {
-                      <span class="block font-mono text-xs mt-0.5 text-slate-700 dark:text-slate-300">
-                        URL: #{{ routeTokenId() }} vs File: #{{ verifyProofFile()?.tokenId || 'N/A' }}
-                      </span>
-                    }
-                  </li>
-                }
-              </ul>
-
-              <div class="text-xs font-mono tabular-nums space-y-1 text-slate-500 p-3 rounded-lg bg-rose-500/5 border border-rose-500/20 break-all">
-                @if (onChainVerifyResult()?.onChainHash) {
-                  <div>{{ 'evidence.verify.onchain_expected_hash' | translate }} <span class="text-slate-800 dark:text-slate-200 font-medium">{{ onChainVerifyResult()?.onChainHash }}</span></div>
-                }
-                <div>{{ 'evidence.verify.expected_hash' | translate }} <span class="text-slate-800 dark:text-slate-200 font-medium">{{ verifyResult()?.expectedHash }}</span></div>
-                <div>{{ 'evidence.verify.calculated_hash' | translate }} <span class="text-rose-600 dark:text-rose-400 font-medium">{{ verifyResult()?.calculatedHash }}</span></div>
-              </div>
             </div>
           }
         }
