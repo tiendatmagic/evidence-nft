@@ -129,10 +129,18 @@ async function main() {
   // 5. Submit verification to Sourcify
   console.log('[5/5] Đang gửi mã nguồn Standard JSON lên Sourcify để verify...');
   try {
+    const rawVersion = solc.version();
+    const versionMatch = rawVersion.match(/^(\d+\.\d+\.\d+\+commit\.[0-9a-fA-F]+)/);
+    const compilerVersion = versionMatch ? versionMatch[1] : '0.8.38+commit.1835d247';
+
     const sourcifyRes = await fetch(`https://sourcify.dev/server/v2/verify/97/${contractAddress}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input: standardJsonInput })
+      body: JSON.stringify({
+        stdJsonInput: standardJsonInput,
+        compilerVersion,
+        contractIdentifier: 'EvidenceNFT.sol:EvidenceNFT'
+      })
     });
 
     const sourcifyData = await sourcifyRes.json();
