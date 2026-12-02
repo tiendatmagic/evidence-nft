@@ -1189,14 +1189,14 @@ export class EvidenceService {
     // 2. Build NFT Metadata conforming to OpenSea / ERC-721 metadata standard
     const processLink = publicMetadata.processLink || sensitivePayload.processLink;
     const tokenMetadata: Record<string, any> = {
-      name: `Evidence SBT: ${publicMetadata.assetName}`,
+      name: `Evidence Token: ${publicMetadata.assetName}`,
       description: publicMetadata.description,
       image: imageIpfsUri || publicMetadata.imageUrl,
       attributes: [
         { trait_type: 'Category', value: publicMetadata.category },
         { trait_type: 'Asset Name', value: publicMetadata.assetName },
         { trait_type: 'Commitment Hash', value: commitmentHash },
-        { trait_type: 'Standard', value: 'ERC-5192 Soulbound' },
+        { trait_type: 'Standard', value: 'ERC-5192 (Non-Transferable)' },
         { trait_type: 'Timestamp', value: Math.floor(Date.now() / 1000) },
         ...(imageIpfsCid ? [{ trait_type: 'IPFS Image CID', value: imageIpfsCid }] : []),
         ...(processLink

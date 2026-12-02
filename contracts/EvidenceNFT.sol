@@ -2,6 +2,10 @@
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import "@openzeppelin/contracts/token/ERC721/IERC721.sol";
+import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
 
 interface IERC5192 {
     event Locked(uint256 tokenId);
@@ -10,7 +14,9 @@ interface IERC5192 {
     function locked(uint256 tokenId) external view returns (bool);
 }
 
-contract EvidenceSBT is ERC721, IERC5192 {
+contract EvidenceNFT is ERC721, IERC5192, Ownable {
+    using SafeERC20 for IERC20;
+
     uint256 private _nextTokenId;
 
     struct EvidenceRecord {
@@ -22,9 +28,15 @@ contract EvidenceSBT is ERC721, IERC5192 {
 
     mapping(uint256 => EvidenceRecord) public evidences;
 
-    error SoulboundTokenCannotBeTransferred();
+    error TokenCannotBeTransferred();
     error EvidenceNotFound();
     error EmptyCommitmentHash();
+    error InvalidRecipient();
+    error InvalidTokenAddress();
+    error ZeroAmount();
+    error InsufficientBalance();
+    error CannotRescueSelfToken();
+    error NativeTransferFailed();
 
     event EvidenceMinted(
         uint256 indexed tokenId,
@@ -33,8 +45,11 @@ contract EvidenceSBT is ERC721, IERC5192 {
         uint256 blockTimestamp,
         string tokenURI
     );
+    event ERC20Rescued(address indexed token, address indexed to, uint256 amount);
+    event NativeRescued(address indexed to, uint256 amount);
+    event ERC721Rescued(address indexed token, address indexed to, uint256 indexed tokenId);
 
-    constructor() ERC721("Evidence Soulbound Token", "EVD") {}
+    constructor() ERC721("Evidence Token", "EVD") Ownable(msg.sender) {}
 
     function mintEvidence(
         string calldata uri,
@@ -99,6 +114,68 @@ contract EvidenceSBT is ERC721, IERC5192 {
         return _nextTokenId;
     }
 
+    function rescueERC20(
+        address token,
+        address to,
+        uint256 amount
+    ) external onlyOwner {
+        if (token == address(0)) {
+            revert InvalidTokenAddress();
+        }
+        if (to == address(0)) {
+            revert InvalidRecipient();
+        }
+        if (amount == 0) {
+            revert ZeroAmount();
+        }
+        if (IERC20(token).balanceOf(address(this)) < amount) {
+            revert InsufficientBalance();
+        }
+
+        IERC20(token).safeTransfer(to, amount);
+        emit ERC20Rescued(token, to, amount);
+    }
+
+    function rescueNative(
+        address payable to,
+        uint256 amount
+    ) external onlyOwner {
+        if (to == address(0)) {
+            revert InvalidRecipient();
+        }
+        if (amount == 0) {
+            revert ZeroAmount();
+        }
+        if (address(this).balance < amount) {
+            revert InsufficientBalance();
+        }
+
+        (bool success, ) = to.call{value: amount}("");
+        if (!success) {
+            revert NativeTransferFailed();
+        }
+        emit NativeRescued(to, amount);
+    }
+
+    function rescueERC721(
+        address token,
+        address to,
+        uint256 tokenId
+    ) external onlyOwner {
+        if (token == address(0)) {
+            revert InvalidTokenAddress();
+        }
+        if (token == address(this)) {
+            revert CannotRescueSelfToken();
+        }
+        if (to == address(0)) {
+            revert InvalidRecipient();
+        }
+
+        IERC721(token).safeTransferFrom(address(this), to, tokenId);
+        emit ERC721Rescued(token, to, tokenId);
+    }
+
     function _update(
         address to,
         uint256 tokenId,
@@ -106,16 +183,16 @@ contract EvidenceSBT is ERC721, IERC5192 {
     ) internal override returns (address) {
         address from = _ownerOf(tokenId);
         if (from != address(0) && to != address(0)) {
-            revert SoulboundTokenCannotBeTransferred();
+            revert TokenCannotBeTransferred();
         }
         return super._update(to, tokenId, auth);
     }
 
     function approve(address, uint256) public virtual override {
-        revert SoulboundTokenCannotBeTransferred();
+        revert TokenCannotBeTransferred();
     }
 
     function setApprovalForAll(address, bool) public virtual override {
-        revert SoulboundTokenCannotBeTransferred();
+        revert TokenCannotBeTransferred();
     }
 }

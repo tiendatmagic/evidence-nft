@@ -139,6 +139,8 @@ describe('EvidenceComponent', () => {
   });
 
   it('should toggle hardware category fields based on selected evidence category', () => {
+    expect(component.isHardwareCategory()).toBe(false);
+
     component.category.set('hardware_damage');
     expect(component.isHardwareCategory()).toBe(true);
 

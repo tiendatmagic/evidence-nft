@@ -8,7 +8,7 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     verify: 'Verify Evidence',
     about: 'About Us',
     contact: 'Contact',
-    tagline: 'Soulbound Evidence'
+    tagline: 'Digital Evidence'
   },
   sidebar: {
     menu_animation: 'Menu Slide Animation'
@@ -832,12 +832,12 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     otp_code: 'OTP Code'
   },
   evidence: {
-    page_title: 'Evidence Soulbound Token',
-    page_subtitle: 'Notarize and seal physical asset state using SBT & Commit-Reveal on Blockchain',
+    page_title: 'Evidence Token (EVD)',
+    page_subtitle: 'Notarize and seal physical asset state using NFT & Commit-Reveal on Blockchain',
     tab_create: 'Mint Evidence',
     tab_verify: 'Verify & Reveal',
     tab_history: 'My Evidence Vault',
-    badge_sbt: 'ERC-5192 Soulbound',
+    badge_sbt: 'ERC-5192 Non-Transferable',
     form: {
       asset_name: 'Asset / Device Name',
       asset_name_placeholder: 'e.g. MacBook Pro 16 M1 Max (ID: IT-0492)',
@@ -867,9 +867,9 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
       private_notes_placeholder: 'Confidential details accessible only by proof key holders',
       salt_title: 'Secret Salt Key (32-byte Hex)',
       salt_refresh: 'Generate new salt',
-      mint_btn: 'Seal & Mint Soulbound Token',
-      minting: 'Sealing evidence & minting SBT...',
-      success_title: 'Evidence SBT minted',
+      mint_btn: 'Seal & Mint Evidence Token',
+      minting: 'Sealing evidence & minting Token...',
+      success_title: 'Evidence Token minted',
       success_desc: 'Proof data (.json) has been saved locally on your browser. Download evidence-proof-*.json for future verification.',
       download_proof_btn: 'Download Proof Key (.json)',
       asset_name_required: 'Please enter asset or device name',
@@ -939,7 +939,7 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
       no_photo: 'No photo selected (fallback image used)',
       hash_disclaimer: 'Any modification in GPS, Serial number or Salt will alter this hash completely',
       view_gateway: 'View Gateway',
-      soulbound_tag: 'Soulbound · Non-transferable',
+      soulbound_tag: 'Locked · Non-transferable',
       commitment_label: 'On-chain commitment hash'
     },
     verify: {
@@ -1022,7 +1022,7 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     history: {
       title: 'Evidence Records Vault',
       empty_title: 'No evidence records yet',
-      empty_desc: 'Switch to the "Mint Evidence" tab to notarize your first Soulbound proof',
+      empty_desc: 'Switch to the "Mint Evidence" tab to notarize your first proof',
       token_id: 'Token ID',
       issuer: 'Issuer',
       time: 'Timestamp',
@@ -1032,14 +1032,14 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
       delete_title: 'Delete record',
       sync_onchain_btn: 'Sync from Blockchain',
       sync_onchain_loading: 'Scanning chain...',
-      sync_onchain_done: 'Synced {count} new SBT records from Blockchain',
+      sync_onchain_done: 'Synced {count} new evidence records from Blockchain',
       sync_onchain_none: 'No new on-chain records found',
       add_milestone_btn: 'Add milestone',
       root_badge: 'Root #0',
       step_badge: 'Step #{step}'
     },
     mint_modal: {
-      title: 'Evidence sealed and SBT minted',
+      title: 'Evidence sealed and Token minted',
       subtitle: 'Your asset has been recorded on-chain. Download the proof key (.json) for future verification.',
       token_label: 'Token ID',
       asset_label: 'Asset / Device',
@@ -1053,7 +1053,7 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
   },
   my_evidences: {
     page_title: 'Your Evidences',
-    page_subtitle: 'Manage Soulbound Tokens owned by your connected wallet and download locally cached (.json) proof files',
+    page_subtitle: 'Manage Evidence Tokens owned by your connected wallet and download locally cached (.json) proof files',
     create_new_btn: 'Create New Evidence',
     connect_title: 'Connect wallet to view your evidences',
     connect_desc: 'We will display Evidence NFTs owned by your wallet on-chain and match them with .json proof files saved locally.',
@@ -1063,7 +1063,7 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     search_placeholder: 'Search by Token ID, asset name, or hash...',
     local_storage_hint: 'NFTs minted on this browser retain their .json proof data locally so you can re-download anytime. Tokens minted on other devices display public on-chain metadata only.',
     empty_title: 'No Evidence NFTs owned by this wallet yet',
-    empty_desc: 'Create your first Soulbound evidence or switch to the blockchain network holding your NFTs.',
+    empty_desc: 'Create your first evidence or switch to the blockchain network holding your NFTs.',
     empty_filtered_title: 'No matching evidences found',
     empty_filtered_desc: 'Try adjusting your filter or search query.',
     local_proof_badge: 'Local .json Available',
@@ -1084,7 +1084,7 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     tab_lookup: 'On-chain Token ID lookup',
     tab_guide: 'ERC-5192 standard & workflow',
     lookup_title: 'Inspect evidence directly on blockchain',
-    lookup_subtitle: 'Enter Token ID to query Soulbound status, on-chain commitment hash, and IPFS metadata',
+    lookup_subtitle: 'Enter Token ID to query token lock status, on-chain commitment hash, and IPFS metadata',
     token_input_label: 'Target Token ID to inspect',
     token_input_placeholder: 'Enter Token ID number (e.g. 1, 2)',
     lookup_btn: 'Lookup on BSC Testnet',
@@ -1097,12 +1097,12 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     commitment_hash_label: 'On-chain commitment hash',
     token_uri_label: 'TokenURI (IPFS Gateway)',
     sbt_status_label: 'Transferability status',
-    sbt_status_locked: 'Permanently locked (ERC-5192 Soulbound, non-transferable)',
+    sbt_status_locked: 'Permanently locked (ERC-5192, non-transferable)',
     view_bscscan: 'View on BscScan Testnet',
     have_proof_prompt: 'Do you hold the secret proof file for this token?',
     switch_to_proof_tab: 'Switch to "Proof Key Check" tab to reveal confidential payload (GPS, Serial, Notes)',
     guide_title: 'Commit-Reveal Evidence Mechanism',
-    guide_desc: 'Built on ERC-5192 Soulbound Token, decentralized IPFS pinning, and Keccak256 hashing',
+    guide_desc: 'Built on ERC-5192 standard, decentralized IPFS pinning, and Keccak256 hashing',
     step1_title: 'Sensitive payload commitment',
     step1_desc: 'GPS coordinates, hardware serial, and confidential notes are combined with a 32-byte random Salt and hashed with Keccak256. Only this hash is sealed on BSC Testnet.',
     step2_title: 'Secret proof retention',
@@ -1121,7 +1121,7 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     spec_storage_label: 'Decentralized storage',
     spec_crypto_label: 'Sealing cryptography',
     timeline_title: 'Process & Timeline Chain (Multi-NFT)',
-    timeline_subtitle: 'Cryptographically linked Soulbound NFTs ordered by immutable block timestamps',
+    timeline_subtitle: 'Cryptographically linked Evidence NFTs ordered by immutable block timestamps',
     timeline_loading: 'Reconstructing process timeline from Blockchain...',
     timeline_intact: 'Intact Hash-Chain',
     timeline_broken: 'Hash-Chain link mismatch detected',

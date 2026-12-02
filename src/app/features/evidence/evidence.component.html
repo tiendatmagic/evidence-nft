@@ -9,34 +9,10 @@
         <span class="text-xs font-mono text-slate-500 dark:text-slate-400">
           {{ 'evidence.badge_sbt' | translate }}
         </span>
-        <a
-          routerLink="/my-evidences"
-          class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-primary hover:opacity-80 transition-[opacity] duration-150 cursor-pointer select-none"
-        >
-          <span>{{ 'nav.my_evidences' | translate }}</span>
-          <app-icon name="arrow-up-right" class="w-3.5 h-3.5" />
-        </a>
-        <a
-          routerLink="/verify"
-          class="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-primary hover:opacity-80 transition-[opacity] duration-150 cursor-pointer select-none"
-        >
-          <span>{{ 'nav.verify' | translate }}</span>
-          <app-icon name="arrow-up-right" class="w-3.5 h-3.5" />
-        </a>
       </div>
       <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
         {{ 'evidence.page_subtitle' | translate }}
       </p>
-    </div>
-
-    <!-- Navigation Tabs -->
-    <div class="shrink-0">
-      <app-tab-group
-        [options]="tabOptions()"
-        [activeValue]="activeTab()"
-        (valueChange)="onTabChange($event)"
-        size="md"
-      />
     </div>
   </div>
 
@@ -639,9 +615,6 @@
                 <span class="text-xs">{{ 'evidence.preview.no_photo' | translate }}</span>
               </div>
             }
-            <div class="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-slate-950/75 text-xs font-mono text-white">
-              {{ 'evidence.preview.soulbound_tag' | translate }}
-            </div>
           </div>
 
           <!-- Realtime Keccak256 Hash Display -->

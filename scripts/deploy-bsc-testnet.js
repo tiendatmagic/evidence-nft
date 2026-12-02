@@ -4,7 +4,7 @@ const { ethers } = require('ethers');
 const solc = require('solc');
 
 async function main() {
-  console.log('--- BẮT ĐẦU QUY TRÌNH DEPLOY & VERIFY EVIDENCE SBT LÊN BSC TESTNET ---');
+  console.log('--- BẮT ĐẦU QUY TRÌNH DEPLOY & VERIFY EVIDENCE NFT LÊN BSC TESTNET ---');
 
   // 1. Read .env
   const envPath = path.resolve('.env');
@@ -55,7 +55,7 @@ async function main() {
     return key;
   }
 
-  const rootContractKey = resolveSources('contracts/EvidenceSBT.sol');
+  const rootContractKey = resolveSources('contracts/EvidenceNFT.sol');
   console.log(`[1/5] Đã giải quyết ${Object.keys(allSources).length} tập tin Solidity phụ thuộc.`);
 
   const standardJsonInput = {
@@ -76,7 +76,7 @@ async function main() {
   };
 
   // 3. Compile with solc
-  console.log('[2/5] Đang biên dịch EvidenceSBT.sol bằng solc 0.8.38 (evmVersion: cancun, optimizer: 200)...');
+  console.log('[2/5] Đang biên dịch EvidenceNFT.sol bằng solc 0.8.38 (evmVersion: cancun, optimizer: 200)...');
   const compileOutput = JSON.parse(solc.compile(JSON.stringify(standardJsonInput)));
 
   if (compileOutput.errors) {
@@ -88,9 +88,9 @@ async function main() {
     }
   }
 
-  const targetContract = compileOutput.contracts['EvidenceSBT.sol']['EvidenceSBT'];
+  const targetContract = compileOutput.contracts['EvidenceNFT.sol']['EvidenceNFT'];
   if (!targetContract) {
-    throw new Error('Không tìm thấy contract EvidenceSBT trong kết quả biên dịch!');
+    throw new Error('Không tìm thấy contract EvidenceNFT trong kết quả biên dịch!');
   }
 
   const abi = targetContract.abi;
@@ -98,8 +98,8 @@ async function main() {
   console.log(`[2/5] Biên dịch thành công! Kích thước bytecode: ${bytecode.length / 2} bytes.`);
 
   // Save standard JSON input for manual verification fallback
-  fs.writeFileSync('contracts/EvidenceSBT_StandardInput.json', JSON.stringify(standardJsonInput, null, 2), 'utf8');
-  fs.writeFileSync('contracts/EvidenceSBT_ABI.json', JSON.stringify(abi, null, 2), 'utf8');
+  fs.writeFileSync('contracts/EvidenceNFT_StandardInput.json', JSON.stringify(standardJsonInput, null, 2), 'utf8');
+  fs.writeFileSync('contracts/EvidenceNFT_ABI.json', JSON.stringify(abi, null, 2), 'utf8');
 
   // 4. Connect to BSC Testnet and deploy
   const rpcUrl = 'https://bsc-testnet-rpc.publicnode.com';
@@ -116,14 +116,14 @@ async function main() {
   }
 
   const factory = new ethers.ContractFactory(abi, bytecode, wallet);
-  console.log('[4/5] Đang gửi giao dịch khởi tạo hợp đồng EvidenceSBT...');
+  console.log('[4/5] Đang gửi giao dịch khởi tạo hợp đồng EvidenceNFT...');
   const contract = await factory.deploy();
   console.log(`[4/5] Transaction Hash: ${contract.deploymentTransaction().hash}`);
   console.log('Đang chờ transaction được xác nhận trên khối...');
 
   await contract.waitForDeployment();
   const contractAddress = await contract.getAddress();
-  console.log(`>>> HOÀN TẤT DEPLOY: Hợp đồng EvidenceSBT đã được triển khai tại: ${contractAddress}`);
+  console.log(`>>> HOÀN TẤT DEPLOY: Hợp đồng EvidenceNFT đã được triển khai tại: ${contractAddress}`);
   console.log(`>>> BscScan Testnet URL: https://testnet.bscscan.com/address/${contractAddress}`);
 
   // 5. Submit verification to Sourcify

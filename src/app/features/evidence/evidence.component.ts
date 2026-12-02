@@ -36,7 +36,6 @@ import { CustomInputComponent } from '@shared/components/custom-input/custom-inp
 import { CustomSelectComponent } from '@shared/components/custom-select/custom-select.component';
 import { CustomDatePickerComponent } from '@shared/components/custom-date-picker/custom-date-picker.component';
 import { FileUploadComponent, UploadFileItem } from '@shared/components/file-upload/file-upload.component';
-import { TabGroupComponent, TabOption } from '@shared/components/tab-group/tab-group.component';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 
 export interface CustomFieldDraft extends CustomEvidenceField {
@@ -62,7 +61,6 @@ const MAX_INLINE_PREVIEW_BYTES = 512 * 1024;
     CustomSelectComponent,
     CustomDatePickerComponent,
     FileUploadComponent,
-    TabGroupComponent,
     TranslatePipe
   ],
   templateUrl: './evidence.component.html',
@@ -99,7 +97,7 @@ export class EvidenceComponent implements OnInit, OnDestroy {
 
   // Form Fields - Public Layer
   public readonly assetName = signal<string>('');
-  public readonly category = signal<string>('hardware_damage');
+  public readonly category = signal<string>('incident');
   public readonly description = signal<string>('');
   public readonly imageUrl = signal<string>('');
   public readonly imageFileName = signal<string>('');
@@ -147,19 +145,6 @@ export class EvidenceComponent implements OnInit, OnDestroy {
       this.onChainVerifyResult()?.onChainTxHash || this.verifyProofFile()?.txHash
     )
   );
-
-  public readonly tabOptions = computed<TabOption[]>(() => [
-    {
-      value: 'create',
-      label: this.translationService.t('evidence.tab_create'),
-      icon: 'camera'
-    },
-    {
-      value: 'verify',
-      label: this.translationService.t('evidence.tab_verify'),
-      icon: 'shield-check'
-    }
-  ]);
 
   public readonly categoryOptions = computed(() => [
     {

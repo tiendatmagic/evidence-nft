@@ -8,7 +8,7 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     verify: 'Xác Thực Bằng Chứng',
     about: 'Giới thiệu',
     contact: 'Liên hệ',
-    tagline: 'Bằng chứng số SBT'
+    tagline: 'Bằng chứng số EVD'
   },
   sidebar: {
     menu_animation: 'Hiệu ứng lướt menu'
@@ -832,12 +832,12 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     otp_code: 'Mã OTP'
   },
   evidence: {
-    page_title: 'Evidence Soulbound Token',
-    page_subtitle: 'Niêm phong và công chứng hiện trạng tài sản bằng SBT & Commit-Reveal trên Blockchain',
+    page_title: 'Evidence Token (EVD)',
+    page_subtitle: 'Niêm phong và công chứng hiện trạng tài sản bằng NFT & Commit-Reveal trên Blockchain',
     tab_create: 'Lập Bằng Chứng',
     tab_verify: 'Xác Minh & Mở Khóa',
     tab_history: 'Kho Bằng Chứng Của Tôi',
-    badge_sbt: 'ERC-5192 Soulbound',
+    badge_sbt: 'ERC-5192 Non-Transferable',
     form: {
       asset_name: 'Tên tài sản / Thiết bị',
       asset_name_placeholder: 'VD: MacBook Pro 16 M1 Max (Mã IT-0492)',
@@ -867,9 +867,9 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
       private_notes_placeholder: 'Thông tin bổ sung chỉ người giữ tệp khóa mới đọc được',
       salt_title: 'Khóa Salt bí mật (32-byte Hex)',
       salt_refresh: 'Sinh khóa mới',
-      mint_btn: 'Niêm phong & Mint Soulbound Token',
-      minting: 'Đang tạo bằng chứng & Mint SBT...',
-      success_title: 'Đã Mint bằng chứng SBT thành công',
+      mint_btn: 'Niêm phong & Mint Evidence Token',
+      minting: 'Đang tạo bằng chứng & Mint Token...',
+      success_title: 'Đã Mint Evidence Token thành công',
       success_desc: 'Dữ liệu chứng thực (.json) đã được lưu vào máy của bạn. Hãy tải tệp evidence-proof-*.json để dùng khi đối chứng.',
       download_proof_btn: 'Tải tệp chìa khóa (.json)',
       asset_name_required: 'Vui lòng nhập tên tài sản hoặc thiết bị',
@@ -939,7 +939,7 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
       no_photo: 'Chưa có ảnh (sẽ dùng ảnh minh họa)',
       hash_disclaimer: 'Mọi thay đổi dù chỉ một ký tự trong GPS, số Serial hoặc Salt đều làm thay đổi toàn bộ mã băm này',
       view_gateway: 'Xem Gateway',
-      soulbound_tag: 'Soulbound · Không chuyển nhượng',
+      soulbound_tag: 'Đã khóa · Không chuyển nhượng',
       commitment_label: 'On-chain commitment hash'
     },
     verify: {
@@ -1022,7 +1022,7 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     history: {
       title: 'Danh sách bằng chứng đã lập',
       empty_title: 'Chưa có bằng chứng nào',
-      empty_desc: 'Chuyển sang tab "Lập Bằng Chứng" để phát hành bằng chứng Soulbound đầu tiên của bạn',
+      empty_desc: 'Chuyển sang tab "Lập Bằng Chứng" để phát hành bằng chứng đầu tiên của bạn',
       token_id: 'Token ID',
       issuer: 'Người phát hành',
       time: 'Thời gian',
@@ -1032,14 +1032,14 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
       delete_title: 'Xóa bản ghi',
       sync_onchain_btn: 'Đồng bộ từ Blockchain',
       sync_onchain_loading: 'Đang quét chuỗi...',
-      sync_onchain_done: 'Đã đồng bộ thêm {count} bằng chứng SBT từ Blockchain',
+      sync_onchain_done: 'Đã đồng bộ thêm {count} bằng chứng từ Blockchain',
       sync_onchain_none: 'Không có bản ghi mới nào cần đồng bộ',
       add_milestone_btn: 'Thêm mốc mới',
       root_badge: 'Gốc #0',
       step_badge: 'Mốc #{step}'
     },
     mint_modal: {
-      title: 'Niêm phong và phát hành SBT thành công',
+      title: 'Niêm phong và phát hành Token thành công',
       subtitle: 'Tài sản đã được ghi nhận trên Blockchain. Tải tệp chìa khóa (.json) để đối chứng khi cần.',
       token_label: 'Token ID',
       asset_label: 'Tài sản / Thiết bị',
@@ -1053,7 +1053,7 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
   },
   my_evidences: {
     page_title: 'Bằng Chứng Của Bạn',
-    page_subtitle: 'Quản lý các Soulbound Token thuộc quyền sở hữu của ví bạn và tải lại tệp chìa khóa (.json) còn lưu cục bộ trên máy',
+    page_subtitle: 'Quản lý các Evidence Token thuộc quyền sở hữu của ví bạn và tải lại tệp chìa khóa (.json) còn lưu cục bộ trên máy',
     create_new_btn: 'Lập bằng chứng mới',
     connect_title: 'Kết nối ví để xem bằng chứng của bạn',
     connect_desc: 'Hệ thống sẽ hiển thị các NFT bằng chứng thuộc quyền sở hữu của bạn trên Blockchain và đối chiếu với các tệp .json còn lưu trên máy.',
@@ -1063,7 +1063,7 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     search_placeholder: 'Tìm theo Token ID, tên tài sản hoặc hash...',
     local_storage_hint: 'Những NFT vừa mint hoặc từng tạo trên trình duyệt này vẫn lưu dữ liệu chứng thực .json ở bộ nhớ local để bạn tải lại bất cứ lúc nào. Các NFT mint ở thiết bị khác chỉ hiển thị dữ liệu công khai on-chain.',
     empty_title: 'Chưa có bằng chứng NFT nào thuộc ví này',
-    empty_desc: 'Hãy tạo bằng chứng Soulbound đầu tiên hoặc kiểm tra đúng mạng blockchain đang chứa NFT của bạn.',
+    empty_desc: 'Hãy tạo bằng chứng đầu tiên hoặc kiểm tra đúng mạng blockchain đang chứa NFT của bạn.',
     empty_filtered_title: 'Không tìm thấy bằng chứng phù hợp',
     empty_filtered_desc: 'Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm khác.',
     local_proof_badge: 'Còn bản lưu .json local',
@@ -1084,7 +1084,7 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     tab_lookup: 'Tra cứu Token ID On-Chain',
     tab_guide: 'Chuẩn mực ERC-5192 & Quy trình',
     lookup_title: 'Tra cứu bằng chứng trực tiếp trên blockchain',
-    lookup_subtitle: 'Nhập Token ID để truy vấn trạng thái Soulbound Token, Commit Hash và siêu dữ liệu IPFS',
+    lookup_subtitle: 'Nhập Token ID để truy vấn trạng thái khóa Token, Commit Hash và siêu dữ liệu IPFS',
     token_input_label: 'Mã Token ID cần tra cứu',
     token_input_placeholder: 'Nhập số Token ID (VD: 1, 2)',
     lookup_btn: 'Tra cứu trên BSC Testnet',
@@ -1097,12 +1097,12 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     commitment_hash_label: 'Commitment Hash On-Chain',
     token_uri_label: 'Đường dẫn siêu dữ liệu (TokenURI)',
     sbt_status_label: 'Trạng thái chuyển nhượng',
-    sbt_status_locked: 'Đã khóa vĩnh viễn (Soulbound, không thể chuyển nhượng)',
+    sbt_status_locked: 'Đã khóa vĩnh viễn (Không thể chuyển nhượng)',
     view_bscscan: 'Xem trên BscScan Testnet',
     have_proof_prompt: 'Bạn sở hữu tệp bằng chứng của token này?',
     switch_to_proof_tab: 'Mở tab "Đối chứng chìa khóa" để giải mã dữ liệu mật (GPS, Serial, Ghi chú)',
     guide_title: 'Cơ chế bằng chứng Commit-Reveal',
-    guide_desc: 'Kết hợp giữa ERC-5192 Soulbound Token, IPFS và hàm băm một chiều Keccak256',
+    guide_desc: 'Kết hợp giữa chuẩn ERC-5192, IPFS và hàm băm một chiều Keccak256',
     step1_title: 'Niêm phong dữ liệu nhạy cảm',
     step1_desc: 'Tọa độ GPS, số Serial và ghi chú nội bộ được kết hợp với khóa Salt ngẫu nhiên 32-byte rồi băm bằng Keccak256. Chỉ chuỗi hash này được ghi lên BSC Testnet khi mint.',
     step2_title: 'Lưu trữ tệp chìa khóa bí mật',
@@ -1121,7 +1121,7 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     spec_storage_label: 'Lưu trữ phân tán',
     spec_crypto_label: 'Mật mã niêm phong',
     timeline_title: 'Dòng thời gian & Quá trình liên kết (Multi-NFT Chain)',
-    timeline_subtitle: 'Chuỗi các Soulbound NFT liên kết mật mã theo thứ tự thời gian khối',
+    timeline_subtitle: 'Chuỗi các Evidence NFT liên kết mật mã theo thứ tự thời gian khối',
     timeline_loading: 'Đang dựng dòng thời gian quá trình từ Blockchain...',
     timeline_intact: 'Chuỗi Hash-Chain toàn vẹn',
     timeline_broken: 'Phát hiện liên kết không khớp trong chuỗi',
