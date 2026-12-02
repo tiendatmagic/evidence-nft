@@ -5,7 +5,7 @@
 >
   <button
     (click)="stateService.toggleSidebarCollapse()"
-    class="absolute -right-[17px] top-8 sm:top-10 -translate-y-1/2 z-10 w-8.5 h-8.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-md flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-primary transition-[transform,scale,background-color,box-shadow] duration-200 active:scale-95 hover:scale-105"
+    class="absolute -right-[17px] top-8 sm:top-10 -translate-y-1/2 z-10 w-8.5 h-8.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-md flex items-center justify-center cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-primary transition-[transform,scale,background-color,box-shadow] duration-200 active:scale-95"
     [attr.aria-label]="
       (stateService.isSidebarCollapsed() ? 'showcase.expand_sidebar' : 'showcase.collapse_sidebar')
         | translate
@@ -36,13 +36,12 @@
       @if (!stateService.isSidebarCollapsed()) {
         <div class="flex flex-col select-none whitespace-nowrap shrink-0">
           <span
-            class="text-base font-black tracking-tight leading-none text-slate-800 dark:text-white mb-1.5"
+            class="text-base font-bold tracking-tight leading-none text-slate-900 dark:text-white mb-1"
           >
-            <span class="text-primary">Evidence</span>
-            <span class="text-secondary">NFT</span>
+            Evidence <span class="text-primary">NFT</span>
           </span>
           <span
-            class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none"
+            class="text-xs font-medium text-slate-500 dark:text-slate-400 leading-none"
           >
             {{ 'nav.tagline' | translate }}
           </span>
@@ -83,7 +82,7 @@
           [class.text-slate-600]="!rla.isActive"
           [class.dark:text-slate-400]="!rla.isActive"
           [class.text-primary]="rla.isActive"
-          [class.font-extrabold]="rla.isActive"
+          [class.font-bold]="rla.isActive"
           [class.bg-primary/10]="rla.isActive && !isSidebarAnimationEnabled()"
           [class.hover:bg-slate-100]="!rla.isActive && !isSidebarAnimationEnabled()"
           [class.dark:hover:bg-slate-800/50]="!rla.isActive && !isSidebarAnimationEnabled()"
@@ -166,13 +165,12 @@
       <app-logo class="w-11 h-11 shrink-0" />
       <div class="flex flex-col select-none overflow-hidden whitespace-nowrap">
         <span
-          class="text-base font-black tracking-tight leading-none text-slate-800 dark:text-white mb-1.5"
+          class="text-base font-bold tracking-tight leading-none text-slate-900 dark:text-white mb-1"
         >
-          <span class="text-primary">Evidence</span>
-          <span class="text-secondary">NFT</span>
+          Evidence <span class="text-primary">NFT</span>
         </span>
         <span
-          class="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none"
+          class="text-xs font-medium text-slate-500 dark:text-slate-400 leading-none"
         >
           {{ 'nav.tagline' | translate }}
         </span>
@@ -183,7 +181,7 @@
       @for (item of navItems; track item.path) {
         <a
           [routerLink]="item.path"
-          routerLinkActive="!bg-primary/10 !text-primary !font-extrabold"
+          routerLinkActive="!bg-primary/10 !text-primary !font-bold"
           [routerLinkActiveOptions]="{ exact: !!item.exact }"
           (click)="stateService.showMobileMenu.set(false)"
           class="flex items-center gap-3.5 px-4 py-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/50 text-slate-600 dark:text-slate-400 font-semibold text-sm transition-[background-color] duration-200 cursor-pointer"

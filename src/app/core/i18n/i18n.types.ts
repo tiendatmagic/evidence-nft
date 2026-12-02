@@ -863,6 +863,9 @@ export interface TranslationDictionary {
       gps_get_btn: string;
       gps_fetching: string;
       gps_not_set: string;
+      creator_name: string;
+      creator_name_placeholder: string;
+      creator_name_required: string;
       serial_number: string;
       serial_placeholder: string;
       device_model: string;
@@ -961,6 +964,7 @@ export interface TranslationDictionary {
       result_invalid: string;
       result_invalid_desc: string;
       revealed_title: string;
+      revealed_creator_name: string;
       revealed_gps: string;
       revealed_serial: string;
       revealed_notes: string;
@@ -1013,6 +1017,7 @@ export interface TranslationDictionary {
     };
     modal: {
       public_desc: string;
+      creator_name: string;
       serial: string;
       gps: string;
       private_notes: string;

@@ -16,7 +16,6 @@ import { ToastService } from '@core/services/toast.service';
 import { ModalService } from '@core/services/modal.service';
 import { EvidenceService, EvidenceRecordItem } from '@core/services/evidence.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
-import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { CustomSearchInputComponent } from '@shared/components/custom-search-input/custom-search-input.component';
 import { TabGroupComponent, TabOption } from '@shared/components/tab-group/tab-group.component';
@@ -35,7 +34,6 @@ export type MyEvidencesFilter = 'all' | 'with_json' | 'onchain_only';
     FormsModule,
     RouterModule,
     IconComponent,
-    BadgeComponent,
     ButtonComponent,
     CustomSearchInputComponent,
     TabGroupComponent,

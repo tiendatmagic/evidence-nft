@@ -11,7 +11,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
-import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { TranslatePipe } from '@shared/pipes/translate.pipe';
 import { MODAL_DATA, ModalRef } from '@core/services/modal-ref';
 import { TranslationService } from '@core/services/translation.service';
@@ -34,7 +33,7 @@ export type MintSuccessModalResult = 'view_vault' | 'append_next' | undefined;
   selector: 'app-mint-success-modal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, IconComponent, ButtonComponent, BadgeComponent, TranslatePipe],
+  imports: [CommonModule, IconComponent, ButtonComponent, TranslatePipe],
   templateUrl: './mint-success-modal.component.html',
   host: {
     class: 'block'

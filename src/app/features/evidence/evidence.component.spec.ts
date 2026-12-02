@@ -120,4 +120,35 @@ describe('EvidenceComponent', () => {
     expect(component.selectedParentContext()).toBeNull();
     expect(component.liveCommitmentHash()).toBe(rootHash);
   });
+
+  it('should update liveCommitmentHash when creatorName changes', () => {
+    const initialHash = component.liveCommitmentHash();
+    component.creatorName.set('Nguyen Van A');
+    expect(component.liveCommitmentHash()).not.toBe(initialHash);
+  });
+
+  it('should require creatorName before minting', async () => {
+    component.stateService.isConnected.set(true);
+    component.assetName.set('MacBook Pro M3');
+    component.creatorName.set('   ');
+
+    await component.onSubmitMint();
+
+    expect(component.creatorNameTouched()).toBe(true);
+    expect(component.isMinting()).toBe(false);
+  });
+
+  it('should toggle hardware category fields based on selected evidence category', () => {
+    component.category.set('hardware_damage');
+    expect(component.isHardwareCategory()).toBe(true);
+
+    component.category.set('handover');
+    expect(component.isHardwareCategory()).toBe(true);
+
+    component.category.set('damage');
+    expect(component.isHardwareCategory()).toBe(false);
+
+    component.category.set('incident');
+    expect(component.isHardwareCategory()).toBe(false);
+  });
 });

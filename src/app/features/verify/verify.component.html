@@ -3,7 +3,7 @@
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div class="space-y-1">
       <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
           {{ 'verify_page.page_title' | translate }}
         </h1>
         <span class="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -181,17 +181,27 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span class="text-slate-500 dark:text-slate-400 block font-medium mb-1">{{ 'evidence.verify.revealed_serial' | translate }}</span>
-                    <span class="font-semibold text-slate-900 dark:text-slate-100 text-sm">
-                      {{ verifyProofFile()?.sensitivePayload?.deviceSerial || 'N/A' }}
-                    </span>
-                    @if (verifyProofFile()?.sensitivePayload?.deviceModel) {
-                      <span class="text-slate-500 dark:text-slate-400 block text-xs mt-0.5">
-                        {{ verifyProofFile()?.sensitivePayload?.deviceModel }}
+                  @if (verifyProofFile()?.sensitivePayload?.creatorName) {
+                    <div class="sm:col-span-2">
+                      <span class="text-slate-500 dark:text-slate-400 block font-medium mb-1">{{ 'evidence.verify.revealed_creator_name' | translate }}</span>
+                      <span class="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                        {{ verifyProofFile()?.sensitivePayload?.creatorName }}
                       </span>
-                    }
-                  </div>
+                    </div>
+                  }
+                  @if (verifyProofFile()?.sensitivePayload?.deviceSerial || verifyProofFile()?.sensitivePayload?.deviceModel) {
+                    <div>
+                      <span class="text-slate-500 dark:text-slate-400 block font-medium mb-1">{{ 'evidence.verify.revealed_serial' | translate }}</span>
+                      <span class="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                        {{ verifyProofFile()?.sensitivePayload?.deviceSerial || '-' }}
+                      </span>
+                      @if (verifyProofFile()?.sensitivePayload?.deviceModel) {
+                        <span class="text-slate-500 dark:text-slate-400 block text-xs mt-0.5">
+                          {{ verifyProofFile()?.sensitivePayload?.deviceModel }}
+                        </span>
+                      }
+                    </div>
+                  }
 
                   <div>
                     <span class="text-slate-500 dark:text-slate-400 block font-medium mb-1">{{ 'evidence.verify.revealed_gps' | translate }}</span>

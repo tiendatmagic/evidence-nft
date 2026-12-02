@@ -106,6 +106,8 @@ export class EvidenceComponent implements OnInit, OnDestroy {
   public readonly rawImageFile = signal<File | null>(null);
 
   // Form Fields - Private Layer (Sealed via Commit-Reveal)
+  public readonly creatorName = signal<string>('');
+  public readonly creatorNameTouched = signal<boolean>(false);
   public readonly deviceSerial = signal<string>('');
   public readonly deviceModel = signal<string>('');
   public readonly privateNotes = signal<string>('');
@@ -221,14 +223,24 @@ export class EvidenceComponent implements OnInit, OnDestroy {
     };
   });
 
+  public readonly isHardwareCategory = computed<boolean>(() => {
+    const cat = this.category();
+    return cat === 'hardware_damage' || cat === 'handover';
+  });
+
   public readonly liveCommitmentHash = computed<string>(() => {
     const normalizedCustomFields = this.evidenceService.normalizeCustomFields(this.customFields());
     const processLink = this.activeProcessLink();
     const payload: SensitiveEvidencePayload = {
       salt: this.salt(),
+      creatorName: this.creatorName().trim(),
       gps: this.gps(),
-      deviceSerial: this.deviceSerial().trim(),
-      deviceModel: this.deviceModel().trim(),
+      ...(this.isHardwareCategory()
+        ? {
+            deviceSerial: this.deviceSerial().trim(),
+            deviceModel: this.deviceModel().trim()
+          }
+        : {}),
       privateNotes: this.privateNotes().trim(),
       ...(normalizedCustomFields.length > 0 ? { customFields: normalizedCustomFields } : {}),
       ...(processLink ? { processLink } : {}),
@@ -595,6 +607,12 @@ export class EvidenceComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (!this.creatorName().trim()) {
+      this.creatorNameTouched.set(true);
+      this.toastService.warning(this.translationService.t('evidence.form.creator_name_required'));
+      return;
+    }
+
     this.isMinting.set(true);
 
     const processLink = this.activeProcessLink();
@@ -619,9 +637,14 @@ export class EvidenceComponent implements OnInit, OnDestroy {
 
     const sensitivePayload: SensitiveEvidencePayload = {
       salt: this.salt(),
+      creatorName: this.creatorName().trim(),
       gps: this.gps(),
-      deviceSerial: this.deviceSerial().trim(),
-      deviceModel: this.deviceModel().trim(),
+      ...(this.isHardwareCategory()
+        ? {
+            deviceSerial: this.deviceSerial().trim(),
+            deviceModel: this.deviceModel().trim()
+          }
+        : {}),
       privateNotes: this.privateNotes().trim(),
       ...(normalizedCustomFields.length > 0 ? { customFields: normalizedCustomFields } : {}),
       ...(processLink ? { processLink } : {}),

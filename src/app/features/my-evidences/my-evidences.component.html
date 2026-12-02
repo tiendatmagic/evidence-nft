@@ -3,19 +3,19 @@
   <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
     <div class="space-y-1">
       <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
           {{ 'my_evidences.page_title' | translate }}
         </h1>
-        <span class="text-xs font-mono text-slate-500 dark:text-slate-400">
+        <span class="text-xs font-mono font-semibold text-slate-600 dark:text-slate-400">
           {{ 'evidence.badge_sbt' | translate }}
         </span>
         @if (stateService.isConnected() && stateService.address()) {
-          <app-badge variant="primary" size="sm" rounded="full">
-            <span class="font-mono">{{ stateService.address() | appShortAddress }}</span>
-          </app-badge>
+          <span class="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 px-2 py-0.5 rounded-md">
+            {{ stateService.address() | appShortAddress }}
+          </span>
         }
       </div>
-      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
         {{ 'my_evidences.page_subtitle' | translate }}
       </p>
     </div>
@@ -84,8 +84,8 @@
     </div>
 
     <!-- Local Backup Info Banner -->
-    <div class="p-4 rounded-[15px] bg-primary/[0.06] dark:bg-secondary/[0.08] border border-primary/15 dark:border-secondary/20 flex items-start gap-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
-      <app-icon name="info" class="w-5 h-5 text-primary dark:text-secondary shrink-0 mt-0.5" />
+    <div class="p-4 rounded-[15px] bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 flex items-start gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+      <app-icon name="info" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
       <p class="leading-relaxed">
         {{ 'my_evidences.local_storage_hint' | translate }}
       </p>
@@ -121,18 +121,18 @@
           <div class="app-card p-5 rounded-[15px] space-y-4 flex flex-col justify-between">
             <div class="space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <span class="text-xs font-mono font-bold text-primary tabular-nums whitespace-nowrap">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                  <span class="text-xs font-mono font-semibold text-primary tabular-nums whitespace-nowrap">
                     SBT #{{ item.tokenId }}
                   </span>
                   @if (item.processLink || item.publicMetadata.processLink; as pLink) {
-                    <app-badge variant="secondary" size="sm" rounded="full">
-                      {{ 'evidence.history.step_badge' | translate:{ step: pLink.stepIndex } }} · #{{ pLink.parentTokenId }}→
-                    </app-badge>
+                    <span class="text-xs font-mono text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 px-2 py-0.5 rounded-md whitespace-nowrap">
+                      {{ 'evidence.history.step_badge' | translate:{ step: pLink.stepIndex } }} · #{{ pLink.parentTokenId }}
+                    </span>
                   } @else {
-                    <app-badge variant="info" size="sm" rounded="full">
+                    <span class="text-xs font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800/60 px-2 py-0.5 rounded-md whitespace-nowrap">
                       {{ 'evidence.history.root_badge' | translate }}
-                    </app-badge>
+                    </span>
                   }
                 </div>
                 <span class="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
@@ -153,30 +153,30 @@
                   }
                 </div>
                 <div class="min-w-0 flex-1 space-y-1">
-                  <h3 class="font-semibold text-sm text-slate-900 dark:text-white truncate">
+                  <h3 class="font-bold text-sm text-slate-900 dark:text-white truncate">
                     {{ item.publicMetadata.assetName }}
                   </h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+                  <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-1">
                     {{ item.publicMetadata.description || '-' }}
                   </p>
                 </div>
               </div>
 
               <!-- Local JSON Backup Status -->
-              <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 @if (hasLocalProof(item)) {
-                  <app-badge variant="success" size="sm" rounded="full">
-                    <app-icon name="check-circle" class="w-3.5 h-3.5 mr-1" />
+                  <span class="inline-flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                     <span>{{ 'my_evidences.local_proof_badge' | translate }}</span>
-                  </app-badge>
+                  </span>
                 } @else {
-                  <app-badge variant="neutral" size="sm" rounded="full">
-                    <app-icon name="blockchain" class="w-3.5 h-3.5 mr-1" />
+                  <span class="inline-flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
                     <span>{{ 'my_evidences.onchain_only_badge' | translate }}</span>
-                  </app-badge>
+                  </span>
                 }
                 @if (item.networkName) {
-                  <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
                     {{ item.networkName }}
                   </span>
                 }

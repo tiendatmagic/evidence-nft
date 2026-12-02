@@ -64,12 +64,13 @@ export interface ProcessTimelineResult {
 
 export interface SensitiveEvidencePayload {
   salt: string;
+  creatorName?: string;
   gps?: {
     lat: number;
     lng: number;
     accuracy?: number;
   } | null;
-  deviceSerial: string;
+  deviceSerial?: string;
   deviceModel?: string;
   macAddress?: string;
   privateNotes: string;

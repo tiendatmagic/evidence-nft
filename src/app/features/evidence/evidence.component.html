@@ -3,7 +3,7 @@
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div class="space-y-1">
       <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
           {{ 'evidence.page_title' | translate }}
         </h1>
         <span class="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -280,6 +280,25 @@
             </span>
           </div>
 
+          <!-- Creator Full Name (Required) -->
+          <div class="form-field">
+            <label class="form-label">
+              {{ 'evidence.form.creator_name' | translate }}
+              <span class="text-rose-500 ml-0.5">*</span>
+            </label>
+            <app-custom-input
+              [placeholder]="'evidence.form.creator_name_placeholder' | translate"
+              [ngModel]="creatorName()"
+              (ngModelChange)="creatorName.set($event); creatorNameTouched.set(true)"
+              [customClass]="creatorNameTouched() && !creatorName().trim() ? '!border-rose-500 dark:!border-rose-500 focus:!border-rose-500 focus:!ring-rose-500/20' : ''"
+            />
+            @if (creatorNameTouched() && !creatorName().trim()) {
+              <p class="text-xs font-medium text-rose-500 dark:text-rose-400">
+                {{ 'evidence.form.creator_name_required' | translate }}
+              </p>
+            }
+          </div>
+
           <!-- GPS Coordinates Field -->
           <div class="form-field">
             <div class="flex items-center justify-between gap-2">
@@ -308,25 +327,27 @@
             </div>
           </div>
 
-          <!-- Serial Number & Model -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="form-field">
-              <label class="form-label">{{ 'evidence.form.serial_number' | translate }}</label>
-              <app-custom-input
-                [placeholder]="'evidence.form.serial_placeholder' | translate"
-                [ngModel]="deviceSerial()"
-                (ngModelChange)="deviceSerial.set($event)"
-              />
+          <!-- Serial Number & Model (Hardware / Asset Handover categories only) -->
+          @if (isHardwareCategory()) {
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="form-field">
+                <label class="form-label">{{ 'evidence.form.serial_number' | translate }}</label>
+                <app-custom-input
+                  [placeholder]="'evidence.form.serial_placeholder' | translate"
+                  [ngModel]="deviceSerial()"
+                  (ngModelChange)="deviceSerial.set($event)"
+                />
+              </div>
+              <div class="form-field">
+                <label class="form-label">{{ 'evidence.form.device_model' | translate }}</label>
+                <app-custom-input
+                  [placeholder]="'evidence.form.device_model_placeholder' | translate"
+                  [ngModel]="deviceModel()"
+                  (ngModelChange)="deviceModel.set($event)"
+                />
+              </div>
             </div>
-            <div class="form-field">
-              <label class="form-label">{{ 'evidence.form.device_model' | translate }}</label>
-              <app-custom-input
-                [placeholder]="'evidence.form.device_model_placeholder' | translate"
-                [ngModel]="deviceModel()"
-                (ngModelChange)="deviceModel.set($event)"
-              />
-            </div>
-          </div>
+          }
 
           <!-- Private Notes -->
           <div class="form-field">
@@ -857,12 +878,27 @@
                   {{ 'evidence.verify.revealed_title' | translate }}
                 </h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <span class="text-slate-500 dark:text-slate-400 block mb-1">{{ 'evidence.verify.revealed_serial' | translate }}</span>
-                    <span class="font-semibold text-slate-800 dark:text-slate-200">
-                      {{ verifyProofFile()?.sensitivePayload?.deviceSerial || 'N/A' }}
-                    </span>
-                  </div>
+                  @if (verifyProofFile()?.sensitivePayload?.creatorName) {
+                    <div class="sm:col-span-2">
+                      <span class="text-slate-500 dark:text-slate-400 block mb-1">{{ 'evidence.verify.revealed_creator_name' | translate }}</span>
+                      <span class="font-semibold text-slate-900 dark:text-slate-100">
+                        {{ verifyProofFile()?.sensitivePayload?.creatorName }}
+                      </span>
+                    </div>
+                  }
+                  @if (verifyProofFile()?.sensitivePayload?.deviceSerial || verifyProofFile()?.sensitivePayload?.deviceModel) {
+                    <div>
+                      <span class="text-slate-500 dark:text-slate-400 block mb-1">{{ 'evidence.verify.revealed_serial' | translate }}</span>
+                      <span class="font-semibold text-slate-800 dark:text-slate-200">
+                        {{ verifyProofFile()?.sensitivePayload?.deviceSerial || '-' }}
+                      </span>
+                      @if (verifyProofFile()?.sensitivePayload?.deviceModel) {
+                        <span class="text-slate-500 dark:text-slate-400 block text-xs mt-0.5">
+                          {{ verifyProofFile()?.sensitivePayload?.deviceModel }}
+                        </span>
+                      }
+                    </div>
+                  }
                   <div>
                     <span class="text-slate-500 dark:text-slate-400 block mb-1">{{ 'evidence.verify.revealed_gps' | translate }}</span>
                     <span class="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">

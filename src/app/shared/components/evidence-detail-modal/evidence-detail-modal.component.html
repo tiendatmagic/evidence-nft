@@ -2,22 +2,17 @@
   <div class="space-y-4 text-xs">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <span class="text-xs font-mono font-bold text-primary tabular-nums shrink-0">
+        <span class="text-xs font-mono font-semibold text-primary tabular-nums shrink-0">
           SBT #{{ rec.tokenId }}
         </span>
-        <h3 class="font-bold text-base text-slate-900 dark:text-white truncate">
+        <h3 class="font-semibold text-base text-slate-900 dark:text-white truncate">
           {{ rec.publicMetadata.assetName }}
         </h3>
       </div>
-      @if (hasLocalProof()) {
-        <app-badge variant="success" size="sm" rounded="full">
-          {{ 'my_evidences.local_proof_badge' | translate }}
-        </app-badge>
-      } @else {
-        <app-badge variant="neutral" size="sm" rounded="full">
-          {{ 'my_evidences.onchain_only_badge' | translate }}
-        </app-badge>
-      }
+      <span class="inline-flex items-center gap-1.5 text-xs font-medium shrink-0" [class.text-emerald-600]="hasLocalProof()" [class.dark:text-emerald-400]="hasLocalProof()" [class.text-slate-500]="!hasLocalProof()" [class.dark:text-slate-400]="!hasLocalProof()">
+        <span class="w-1.5 h-1.5 rounded-full" [class.bg-emerald-500]="hasLocalProof()" [class.bg-slate-400]="!hasLocalProof()"></span>
+        <span>{{ (hasLocalProof() ? 'my_evidences.local_proof_badge' : 'my_evidences.onchain_only_badge') | translate }}</span>
+      </span>
     </div>
 
     <div class="w-full h-48 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 relative">
@@ -56,20 +51,37 @@
       </div>
 
       @if (revealedPayload(); as payload) {
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        @if (payload.creatorName) {
           <div>
             <span class="text-slate-500 dark:text-slate-400 block font-medium mb-0.5">
-              {{ 'evidence.modal.serial' | translate }}
+              {{ 'evidence.modal.creator_name' | translate }}
             </span>
             <span class="text-slate-800 dark:text-slate-200 font-semibold">
-              {{ payload.deviceSerial || 'N/A' }}
+              {{ payload.creatorName }}
             </span>
           </div>
+        }
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          @if (payload.deviceSerial || payload.deviceModel) {
+            <div>
+              <span class="text-slate-500 dark:text-slate-400 block font-medium mb-0.5">
+                {{ 'evidence.modal.serial' | translate }}
+              </span>
+              <span class="text-slate-800 dark:text-slate-200 font-medium">
+                {{ payload.deviceSerial || '-' }}
+              </span>
+              @if (payload.deviceModel) {
+                <span class="text-slate-500 dark:text-slate-400 block text-xs mt-0.5">
+                  {{ payload.deviceModel }}
+                </span>
+              }
+            </div>
+          }
           <div>
             <span class="text-slate-500 dark:text-slate-400 block font-medium mb-0.5">
               {{ 'evidence.modal.gps' | translate }}
             </span>
-            <span class="text-slate-800 dark:text-slate-200 font-semibold tabular-nums">
+            <span class="text-slate-800 dark:text-slate-200 font-medium tabular-nums">
               @if (payload.gps) {
                 {{ payload.gps.lat }}, {{ payload.gps.lng }}
               } @else {
@@ -97,7 +109,7 @@
               @for (cf of payload.customFields; track cf.id) {
                 <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-1">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="font-semibold text-slate-800 dark:text-slate-200">{{ cf.label }}</span>
+                    <span class="font-medium text-slate-800 dark:text-slate-200">{{ cf.label }}</span>
                     <span class="text-xs font-medium text-primary whitespace-nowrap">{{ getFieldTypeLabel(cf.type) }}</span>
                   </div>
                   @if (cf.fileMeta) {
@@ -116,15 +128,15 @@
           </div>
         }
       } @else {
-        <div class="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 flex items-start gap-2">
-          <app-icon name="info" class="w-4 h-4 shrink-0 mt-0.5" />
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 text-slate-600 dark:text-slate-300 flex items-start gap-2">
+          <app-icon name="info" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
           <span class="leading-relaxed">
             {{ 'my_evidences.onchain_only_desc' | translate }}
           </span>
         </div>
       }
 
-      <div class="p-3 rounded-xl bg-slate-100/70 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-1.5">
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-slate-500 dark:text-slate-400 font-medium">
             {{ 'evidence.modal.commitment_hash' | translate }}
@@ -132,7 +144,7 @@
           <button
             type="button"
             (click)="copyHash()"
-            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 cursor-pointer select-none"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-primary bg-primary/10 hover:bg-primary/20 cursor-pointer select-none"
           >
             <app-icon [name]="isCopiedHash() ? 'check' : 'copy'" class="w-3 h-3" />
             <span>{{ isCopiedHash() ? ('common.copied' | translate) : ('common.copy' | translate) }}</span>
