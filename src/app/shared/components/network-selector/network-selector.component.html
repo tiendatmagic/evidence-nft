@@ -12,8 +12,9 @@
 
   @if (isOpen()) {
     <div
+      animate.leave="animate-popover-out"
       [ngStyle]="dropdownStyle"
-      class="dropdown-menu-popover glass-popover border border-slate-200/80 dark:border-slate-800/80 rounded-[15px] p-2 text-slate-800 dark:text-slate-100 focus:outline-none select-none"
+      class="dropdown-menu-popover glass-popover border border-slate-200/80 dark:border-slate-800/80 rounded-xl p-2 text-slate-800 dark:text-slate-100 focus:outline-none select-none"
     >
       <div
         class="form-label px-3 py-2"
@@ -25,7 +26,7 @@
         @for (chain of stateService.POPULAR_CHAINS; track chain.chainId) {
           @let isSelected =
             (stateService.isConnected()
-              ? stateService.chainId()
+              ? (stateService.chainId() ?? +stateService.configuredChainId())
               : +stateService.configuredChainId()) === +chain.chainId;
           <button
             type="button"
@@ -56,7 +57,7 @@
                 />
               } @else {
                 <span
-                  class="px-1.5 py-0.5 text-[11px] font-mono rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-slate-700/60 select-none"
+                  class="text-[11px] font-mono text-slate-400 dark:text-slate-500 select-none"
                 >
                   {{ chain.chainId }}
                 </span>

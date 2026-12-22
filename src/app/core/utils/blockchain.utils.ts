@@ -3,7 +3,7 @@ export const POPULAR_CHAINS = [
   { name: 'Avalanche C-Chain', chainId: '43114', rpcUrl: 'https://api.avax.network/ext/bc/C/rpc', explorerUrl: 'https://snowtrace.io', color: '#E84142' },
   { name: 'BNB Smart Chain', chainId: '56', rpcUrl: 'https://bsc-rpc.publicnode.com', explorerUrl: 'https://bscscan.com', color: '#F3BA2F' },
   { name: 'Ethereum Mainnet', chainId: '1', rpcUrl: 'https://ethereum-rpc.publicnode.com', explorerUrl: 'https://etherscan.io', color: '#627EEA' },
-  { name: 'Arbitrum Sepolia', chainId: '421614', rpcUrl: 'https://sepolia-rollup.arbitrum.io/rpc', explorerUrl: 'https://sepolia.arbiscan.io', color: '#5ba4cf' },
+  { name: 'Arbitrum Sepolia', chainId: '421614', rpcUrl: 'https://arbitrum-sepolia-rpc.publicnode.com', explorerUrl: 'https://sepolia.arbiscan.io', color: '#5ba4cf' },
   { name: 'Avalanche Fuji', chainId: '43113', rpcUrl: 'https://api.avax-test.network/ext/bc/C/rpc', explorerUrl: 'https://testnet.snowtrace.io', color: '#f06c6d' },
   { name: 'BSC Testnet', chainId: '97', rpcUrl: 'https://bsc-testnet-rpc.publicnode.com', explorerUrl: 'https://testnet.bscscan.com', color: '#e6a817' },
 ];
@@ -27,12 +27,12 @@ export function getBackupRpcUrls(chainId: string | number): string[] {
   switch (id) {
     case '43114': return [
       'https://avalanche-c-chain-rpc.publicnode.com',
-      'https://1rpc.io/avax/c',
-      'https://rpc.ankr.com/avalanche'
+      'https://avalanche.drpc.org',
+      'https://1rpc.io/avax/c'
     ];
     case '43113': return [
       'https://avalanche-fuji-c-chain-rpc.publicnode.com',
-      'https://rpc.ankr.com/avalanche_fuji'
+      'https://avalanche-fuji.drpc.org'
     ];
     case '97': return [
       'https://bsc-testnet.drpc.org',
@@ -45,16 +45,18 @@ export function getBackupRpcUrls(chainId: string | number): string[] {
       'https://1rpc.io/bnb'
     ];
     case '1': return [
+      'https://eth.drpc.org',
       'https://rpc.mevblocker.io',
-      'https://eth.merkle.io',
       'https://1rpc.io/eth'
     ];
     case '42161': return [
       'https://arbitrum-one-rpc.publicnode.com',
+      'https://arbitrum.drpc.org',
       'https://1rpc.io/arb'
     ];
     case '421614': return [
-      'https://arbitrum-sepolia-rpc.publicnode.com'
+      'https://arbitrum-sepolia.gateway.tenderly.co',
+      'https://arbitrum-sepolia.api.onfinality.io/public'
     ];
     default: return [];
   }

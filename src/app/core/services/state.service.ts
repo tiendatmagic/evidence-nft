@@ -102,6 +102,10 @@ export class StateService {
     return await this.web3Service.getSigner(targetChainId);
   }
 
+  public async signMessage(message: string): Promise<string> {
+    return await this.web3Service.signMessage(message);
+  }
+
   public getProvider() {
     return this.web3Service.getProvider();
   }
@@ -110,12 +114,17 @@ export class StateService {
     return await this.web3Service.getGasOverrides(signer, targetChainId);
   }
 
-  public formatWeb3Error(err: any): string {
-    return this.web3Service.formatWeb3Error(err);
+  public formatWeb3Error(err: any, context: 'tx' | 'sign' = 'tx'): string {
+    return this.web3Service.formatWeb3Error(err, context);
   }
 
-  public async sendNativeTransaction(to: string, amountEth: string, targetChainId?: number): Promise<{ hash: string }> {
-    return await this.web3Service.sendNativeTransaction(to, amountEth, targetChainId);
+  public async sendNativeTransaction(
+    to: string,
+    amountEth: string,
+    targetChainId?: number,
+    gasOverrides?: { gasPrice?: bigint | number | string; maxFeePerGas?: bigint | number | string; maxPriorityFeePerGas?: bigint | number | string }
+  ): Promise<{ hash: string }> {
+    return await this.web3Service.sendNativeTransaction(to, amountEth, targetChainId, gasOverrides);
   }
 
   public async executeContractTx(

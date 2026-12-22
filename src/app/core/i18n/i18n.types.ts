@@ -162,6 +162,7 @@ export interface TranslationDictionary {
     toast_tx_success: string;
     toast_tx_failed: string;
     toast_tx_rejected: string;
+    toast_sign_rejected: string;
     toast_tx_confirmed: string;
     toast_enter_msg: string;
     toast_signing_msg: string;
@@ -171,6 +172,7 @@ export interface TranslationDictionary {
     toast_session_sync_error: string;
     toast_insufficient_funds: string;
     toast_wallet_unsupported_chain_or_method: string;
+    toast_wallet_unauthorized: string;
   };
   cards: {
     buttons: {

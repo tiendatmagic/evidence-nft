@@ -155,6 +155,7 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     toast_tx_success: 'Transaction succeeded!',
     toast_tx_failed: 'Transaction failed: ',
     toast_tx_rejected: 'You rejected the transaction in your wallet.',
+    toast_sign_rejected: 'You rejected the message signing request in your wallet.',
     toast_tx_confirmed: 'Transaction confirmed on-chain!',
     toast_enter_msg: 'Please enter a message to sign.',
     toast_signing_msg: 'Requesting message signature...',
@@ -163,7 +164,8 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     toast_copied_sig: 'Signature copied to clipboard!',
     toast_session_sync_error: 'Wallet session out of sync or network permissions missing. Please check your wallet, switch network, or reconnect.',
     toast_insufficient_funds: 'Insufficient balance to cover transfer amount and gas fees.',
-    toast_wallet_unsupported_chain_or_method: 'Your wallet has not enabled or switched to this network in the app. Please open your wallet app and select the correct network.'
+    toast_wallet_unsupported_chain_or_method: 'Your wallet has not enabled or switched to this network in the app. Please open your wallet app and select the correct network.',
+    toast_wallet_unauthorized: 'Wallet account is not authorized or locked. Please unlock your wallet and reconnect.'
   },
   cards: {
     buttons: {

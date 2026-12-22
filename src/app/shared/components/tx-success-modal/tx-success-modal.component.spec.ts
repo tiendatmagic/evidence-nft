@@ -70,4 +70,12 @@ describe('TxSuccessModalComponent', () => {
     await Promise.resolve();
     expect(component.isCopied()).toBe(true);
   });
+
+  it('should render one-shot emerald ring burst and staggered fade-up blocks', () => {
+    expect(fixture.nativeElement.querySelector('.animate-ring-burst')).toBeTruthy();
+    const fadeBlocks: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.animate-fade-up-in');
+    expect(fadeBlocks.length).toBe(4);
+    expect(fadeBlocks[0].style.animationDelay).toBe('45ms');
+    expect(fadeBlocks[3].style.animationDelay).toBe('180ms');
+  });
 });

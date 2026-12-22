@@ -155,6 +155,7 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     toast_tx_success: 'Giao dịch chuyển tiền đã thành công!',
     toast_tx_failed: 'Giao dịch thất bại: ',
     toast_tx_rejected: 'Bạn đã hủy yêu cầu giao dịch trên ví.',
+    toast_sign_rejected: 'Bạn đã hủy yêu cầu ký tin nhắn trên ví.',
     toast_tx_confirmed: 'Giao dịch đã hoàn tất và được ghi vào khối!',
     toast_enter_msg: 'Vui lòng nhập nội dung tin nhắn cần ký.',
     toast_signing_msg: 'Đang yêu cầu ký tin nhắn...',
@@ -163,7 +164,8 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     toast_copied_sig: 'Đã sao chép chữ ký vào bộ nhớ tạm!',
     toast_session_sync_error: 'Phiên kết nối ví chưa đồng bộ mạng hoặc ví chưa cấp quyền. Vui lòng mở ví xác nhận chuyển mạng hoặc ngắt kết nối và kết nối lại ví.',
     toast_insufficient_funds: 'Số dư không đủ để thanh toán giá trị chuyển và phí gas.',
-    toast_wallet_unsupported_chain_or_method: 'Ví của bạn chưa hỗ trợ hoặc chưa chuyển sang mạng này trong ứng dụng ví. Vui lòng mở ứng dụng ví và chọn đúng mạng.'
+    toast_wallet_unsupported_chain_or_method: 'Ví của bạn chưa hỗ trợ hoặc chưa chuyển sang mạng này trong ứng dụng ví. Vui lòng mở ứng dụng ví và chọn đúng mạng.',
+    toast_wallet_unauthorized: 'Tài khoản ví chưa được cấp quyền hoặc ví đang bị khóa. Vui lòng mở khóa ví và kết nối lại.'
   },
   cards: {
     buttons: {
