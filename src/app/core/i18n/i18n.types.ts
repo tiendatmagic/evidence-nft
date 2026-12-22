@@ -940,6 +940,11 @@ export interface TranslationDictionary {
       process_prev_hash_label: string;
       process_clear_link: string;
       process_append_next_btn: string;
+      process_parent_owner_label: string;
+      process_parent_owner_self: string;
+      process_parent_owner_other: string;
+      process_parent_owner_unconnected: string;
+      process_parent_owner_other_hint: string;
     };
     preview: {
       title: string;
@@ -1082,6 +1087,12 @@ export interface TranslationDictionary {
     delete_confirm_subtitle: string;
     delete_warning_has_json: string;
     delete_warning_onchain: string;
+    detail_back_btn: string;
+    detail_page_title: string;
+    detail_loading: string;
+    detail_owner_label: string;
+    detail_not_found_title: string;
+    detail_not_found_desc: string;
   };
   verify_page: {
     page_title: string;
@@ -1138,6 +1149,8 @@ export interface TranslationDictionary {
     timeline_standalone_badge: string;
     timeline_hash_valid: string;
     timeline_hash_mismatch: string;
+    timeline_different_issuer: string;
+    timeline_issuer_prefix: string;
     timeline_delta_prefix: string;
     timeline_inspect_btn: string;
     timeline_current_tag: string;

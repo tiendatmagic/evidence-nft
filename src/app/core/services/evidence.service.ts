@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { keccak256, sha256, toUtf8Bytes, Contract, JsonRpcProvider } from 'ethers';
+import { keccak256, sha256, toUtf8Bytes, Contract, Interface, JsonRpcProvider } from 'ethers';
 import { Web3Service } from './web3.service';
 import { ToastService } from './toast.service';
 import { IpfsService } from './ipfs.service';
@@ -45,6 +45,7 @@ export interface ProcessLinkMetadata {
 export interface ProcessTimelineNode {
   tokenId: string;
   issuer: string;
+  owner?: string;
   blockTimestamp: number;
   tokenURI: string;
   commitmentHash: string;
@@ -52,6 +53,7 @@ export interface ProcessTimelineNode {
   processLink?: ProcessLinkMetadata;
   deltaFromPreviousSeconds?: number;
   linkIntegrity: 'root' | 'valid' | 'mismatch' | 'standalone';
+  isDifferentIssuerFromPrevious?: boolean;
 }
 
 export interface ProcessTimelineResult {
@@ -773,6 +775,7 @@ export class EvidenceService {
     found: boolean;
     tokenId: string;
     issuer?: string;
+    owner?: string;
     blockTimestamp?: number;
     tokenURI?: string;
     commitmentHash?: string;
@@ -796,8 +799,12 @@ export class EvidenceService {
       const provider = new JsonRpcProvider(rpcUrl);
       const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, provider);
 
-      const record = await (contract as any)['getEvidence'](tokenId);
+      const [record, ownerAddr] = await Promise.all([
+        (contract as any)['getEvidence'](tokenId),
+        (contract as any)['ownerOf'](tokenId).catch(() => null)
+      ]);
       const issuer: string = record.issuer;
+      const owner: string = ownerAddr ? String(ownerAddr) : issuer;
       const blockTimestamp: number = Number(record.blockTimestamp);
       const tokenURI: string = record.tokenURI;
       const commitmentHash: string = record.commitmentHash;
@@ -811,6 +818,7 @@ export class EvidenceService {
         found: true,
         tokenId: String(tokenId),
         issuer,
+        owner,
         blockTimestamp,
         tokenURI,
         commitmentHash,
@@ -889,6 +897,7 @@ export class EvidenceService {
     const addNode = (item: {
       tokenId: string;
       issuer?: string;
+      owner?: string;
       blockTimestamp?: number;
       tokenURI?: string;
       commitmentHash?: string;
@@ -898,6 +907,7 @@ export class EvidenceService {
       nodesMap.set(String(item.tokenId), {
         tokenId: String(item.tokenId),
         issuer: item.issuer || '',
+        owner: item.owner || item.issuer || '',
         blockTimestamp: Number(item.blockTimestamp || 0),
         tokenURI: item.tokenURI || '',
         commitmentHash: item.commitmentHash || '',
@@ -999,6 +1009,13 @@ export class EvidenceService {
           current.linkIntegrity = 'mismatch';
           isChainIntact = false;
         }
+
+        const currentAddress = (current.owner || current.issuer || '').toLowerCase();
+        const parentAddress = parentNode
+          ? (parentNode.owner || parentNode.issuer || '').toLowerCase()
+          : '';
+        current.isDifferentIssuerFromPrevious =
+          Boolean(currentAddress && parentAddress && currentAddress !== parentAddress);
       }
     }
 
@@ -1167,7 +1184,9 @@ export class EvidenceService {
   ): Promise<{ record: EvidenceRecordItem; proofFile: EvidenceProofFile }> {
     const commitmentHash = this.calculateCommitmentHash(sensitivePayload);
     const userAddress = this.web3Service.address() || '0xLocalPreview' + Math.floor(Math.random() * 10000);
-    const chainId = Number(this.web3Service.chainId() || 97);
+    const configuredId =
+      typeof this.web3Service.configuredChainId === 'function' ? this.web3Service.configuredChainId() : null;
+    const chainId = Number(configuredId || this.web3Service.chainId() || 97);
     const networkName = this.web3Service.networkName();
 
     // 1. Upload photo to IPFS if imageFile is provided
@@ -1243,20 +1262,32 @@ export class EvidenceService {
     }
 
     try {
-      const signer = await this.web3Service.getSigner(chainId);
-      if (!signer) {
-        throw new Error('Signer is not available from wallet provider.');
-      }
-      const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, signer);
-      const tx = await (contract as any)['mintEvidence'](tokenURI, commitmentHash);
+      const tx = await this.web3Service.executeContractTx(
+        async (overrides) => {
+          const signer = await this.web3Service.getSigner(chainId);
+          if (!signer) {
+            throw new Error('Signer is not available from wallet provider.');
+          }
+          const contract = new Contract(contractAddress, EVIDENCE_SBT_ABI, signer);
+          return await (contract as any)['mintEvidence'](tokenURI, commitmentHash, overrides);
+        },
+        {
+          chainId,
+          networkName,
+          toAddress: contractAddress,
+          skipSuccessModal: true,
+          skipErrorToast: true
+        }
+      );
       txHash = tx.hash;
       const receipt = await tx.wait();
 
       // Extract tokenId from event if available
       if (receipt?.logs) {
+        const contractInterface = new Interface(EVIDENCE_SBT_ABI);
         for (const log of receipt.logs) {
           try {
-            const parsed = contract.interface.parseLog(log);
+            const parsed = contractInterface.parseLog(log);
             if (parsed?.name === 'EvidenceMinted' && (parsed.args as any)?.['tokenId']) {
               tokenId = (parsed.args as any)['tokenId'].toString();
               break;
@@ -1268,7 +1299,11 @@ export class EvidenceService {
       }
     } catch (err: any) {
       console.error('Smart contract transaction failed:', err);
-      throw new Error(err?.shortMessage || err?.reason || err?.message || 'Smart contract transaction failed');
+      const friendlyMessage =
+        typeof this.web3Service.formatWeb3Error === 'function'
+          ? this.web3Service.formatWeb3Error(err)
+          : err?.shortMessage || err?.reason || err?.message || 'Smart contract transaction failed';
+      throw new Error(friendlyMessage);
     }
 
     const proofFile: EvidenceProofFile = {

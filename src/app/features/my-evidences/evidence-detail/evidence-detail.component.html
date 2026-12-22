@@ -1,0 +1,273 @@
+<div class="max-w-[1530px] mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+  <!-- Top Navigation & Page Header -->
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="space-y-2 min-w-0">
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          routerLink="/my-evidences"
+          class="btn btn-outline btn-sm shrink-0 select-none"
+        >
+          <app-icon name="arrow-left" class="w-4 h-4 shrink-0" />
+          <span>{{ 'my_evidences.detail_back_btn' | translate }}</span>
+        </a>
+        @if (record(); as rec) {
+          <span class="text-xs sm:text-sm font-mono font-bold text-primary tabular-nums shrink-0">
+            SBT #{{ rec.tokenId }}
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white break-words">
+            {{ rec.publicMetadata.assetName }}
+          </h1>
+        } @else {
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            {{ 'my_evidences.detail_page_title' | translate:{ id: tokenId() } }}
+          </h1>
+        }
+      </div>
+      @if (record(); as rec) {
+        <p class="text-xs sm:text-sm font-mono tabular-nums text-slate-500 dark:text-slate-400">
+          {{ rec.blockTimestamp * 1000 | date:'dd/MM/yyyy HH:mm:ss' }} · {{ chainDisplayName() }}
+        </p>
+      }
+    </div>
+
+    @if (record(); as rec) {
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <app-badge [variant]="hasLocalProof() ? 'success' : 'secondary'" size="sm" rounded="full">
+          {{ (hasLocalProof() ? 'my_evidences.local_proof_badge' : 'my_evidences.onchain_only_badge') | translate }}
+        </app-badge>
+        @if (rec.processLink) {
+          <app-badge variant="info" size="sm" rounded="full">
+            {{ 'evidence.form.process_step_prefix' | translate }} #{{ rec.processLink.stepIndex }}
+          </app-badge>
+        }
+      </div>
+    }
+  </div>
+
+  @if (isLoading()) {
+    <div class="app-card p-12 rounded-[15px] flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+      <app-icon name="spinner" class="w-8 h-8 text-primary animate-spin" strokeWidth="3" />
+      <span class="text-sm font-medium">{{ 'my_evidences.detail_loading' | translate }}</span>
+    </div>
+  } @else if (record(); as rec) {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+      <!-- Left Column: Media & On-chain Proof -->
+      <div class="lg:col-span-5 space-y-6">
+        <div class="app-card p-5 sm:p-6 rounded-[15px] space-y-4">
+          <div class="w-full h-64 sm:h-72 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 relative">
+            @if (rec.publicMetadata.imageUrl) {
+              <img
+                [src]="toGatewayUrl(rec.publicMetadata.imageUrl)"
+                [alt]="rec.publicMetadata.assetName"
+                class="w-full h-full object-cover"
+              />
+            } @else {
+              <div class="w-full h-full flex items-center justify-center text-slate-400 dark:text-slate-600">
+                <app-icon name="photo" class="w-12 h-12 opacity-50" />
+              </div>
+            }
+            @if (rec.publicMetadata.imageIpfsCid || rec.imageIpfsCid) {
+              <a
+                [href]="toGatewayUrl(rec.publicMetadata.imageUrl)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-950 text-xs font-medium text-white flex items-center gap-1.5 transition-[background-color] duration-150 cursor-pointer select-none"
+              >
+                <app-icon name="external-link" class="w-3.5 h-3.5" />
+                <span>IPFS Gateway</span>
+              </a>
+            }
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-3 text-xs">
+            @if (rec.owner || rec.issuer) {
+              <div>
+                <span class="form-label mb-1">{{ 'my_evidences.detail_owner_label' | translate }}</span>
+                <div class="font-mono tabular-nums text-slate-700 dark:text-slate-300 break-all">
+                  {{ rec.owner || rec.issuer }}
+                </div>
+              </div>
+            }
+
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="form-label">{{ 'evidence.modal.commitment_hash' | translate }}</span>
+                <button
+                  type="button"
+                  (click)="copyHash()"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-primary bg-primary/10 hover:bg-primary/20 cursor-pointer select-none"
+                >
+                  <app-icon [name]="isCopiedHash() ? 'check' : 'copy'" class="w-3 h-3" />
+                  <span>{{ isCopiedHash() ? ('common.copied' | translate) : ('common.copy' | translate) }}</span>
+                </button>
+              </div>
+              <div class="font-mono tabular-nums text-emerald-700 dark:text-emerald-400 break-all">
+                {{ rec.commitmentHash }}
+              </div>
+            </div>
+
+            @if (explorerUrl()) {
+              <div class="pt-1">
+                <a
+                  [href]="explorerUrl()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-1.5 text-primary font-semibold hover:underline select-none"
+                >
+                  <span>{{ 'showcase.tx_modal_view_explorer' | translate:{ explorer: explorerName() } }}</span>
+                  <app-icon name="external-link" class="w-3.5 h-3.5" />
+                </a>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Public & Private Details + Actions -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="app-card p-5 sm:p-6 rounded-[15px] space-y-5 text-sm">
+          <div>
+            <span class="form-label mb-1.5">{{ 'evidence.modal.public_desc' | translate }}</span>
+            <p class="text-slate-800 dark:text-slate-200 leading-relaxed">
+              {{ rec.publicMetadata.description || '-' }}
+            </p>
+          </div>
+
+          @if (revealedPayload(); as payload) {
+            <div class="space-y-4 pt-2">
+              @if (payload.creatorName) {
+                <div>
+                  <span class="form-label mb-1">{{ 'evidence.modal.creator_name' | translate }}</span>
+                  <span class="text-slate-900 dark:text-white font-semibold">
+                    {{ payload.creatorName }}
+                  </span>
+                </div>
+              }
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                @if (payload.deviceSerial || payload.deviceModel) {
+                  <div>
+                    <span class="form-label mb-1">{{ 'evidence.modal.serial' | translate }}</span>
+                    <span class="text-slate-800 dark:text-slate-200 font-medium block">
+                      {{ payload.deviceSerial || '-' }}
+                    </span>
+                    @if (payload.deviceModel) {
+                      <span class="text-slate-500 dark:text-slate-400 block text-xs mt-0.5">
+                        {{ payload.deviceModel }}
+                      </span>
+                    }
+                  </div>
+                }
+                <div>
+                  <span class="form-label mb-1">{{ 'evidence.modal.gps' | translate }}</span>
+                  <span class="text-slate-800 dark:text-slate-200 font-medium font-mono text-xs tabular-nums">
+                    @if (payload.gps) {
+                      {{ payload.gps.lat }}, {{ payload.gps.lng }}
+                    } @else {
+                      {{ 'evidence.modal.no_gps' | translate }}
+                    }
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <span class="form-label mb-1">{{ 'evidence.modal.private_notes' | translate }}</span>
+                <p class="text-slate-700 dark:text-slate-300 leading-relaxed">
+                  {{ payload.privateNotes || ('evidence.modal.no_notes' | translate) }}
+                </p>
+              </div>
+
+              @if (payload.customFields?.length) {
+                <div class="space-y-2">
+                  <span class="form-label">{{ 'evidence.modal.custom_fields' | translate }}</span>
+                  <div class="space-y-2">
+                    @for (cf of payload.customFields; track cf.id) {
+                      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 space-y-1 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="font-semibold text-slate-800 dark:text-slate-200">{{ cf.label }}</span>
+                          <span class="font-medium text-primary whitespace-nowrap">{{ getFieldTypeLabel(cf.type) }}</span>
+                        </div>
+                        @if (cf.fileMeta) {
+                          <div class="text-slate-600 dark:text-slate-300">
+                            {{ cf.fileMeta.name }} ({{ formatFileSize(cf.fileMeta.size) }})
+                          </div>
+                          <div class="font-mono tabular-nums text-emerald-700 dark:text-emerald-400 break-all">
+                            SHA-256: {{ cf.fileMeta.sha256 }}
+                          </div>
+                        } @else {
+                          <div class="text-slate-700 dark:text-slate-300 break-words">{{ cf.value || '-' }}</div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/60 dark:border-slate-800/60 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2.5">
+              <app-icon name="info" class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
+              <span class="leading-relaxed">
+                {{ 'my_evidences.onchain_only_desc' | translate }}
+              </span>
+            </div>
+          }
+
+          <div class="space-y-3 pt-2">
+            @if (hasLocalProof()) {
+              <button
+                app-button
+                variant="primary"
+                size="md"
+                type="button"
+                (click)="downloadProof()"
+                class="btn-full select-none"
+              >
+                <app-icon name="download" class="w-4 h-4 shrink-0" />
+                <span>{{ 'my_evidences.download_json_btn' | translate }}</span>
+              </button>
+            }
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                app-button
+                variant="secondary"
+                size="md"
+                type="button"
+                (click)="appendNext()"
+                class="btn-full select-none"
+              >
+                <app-icon name="route" class="w-4 h-4 shrink-0" />
+                <span>{{ 'evidence.history.add_milestone_btn' | translate }}</span>
+              </button>
+
+              <button
+                app-button
+                variant="outline"
+                size="md"
+                type="button"
+                (click)="goToVerify()"
+                class="btn-full select-none"
+              >
+                <app-icon name="shield-check" class="w-4 h-4 shrink-0" />
+                <span>{{ 'nav.verify' | translate }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <div class="app-card p-10 rounded-[15px]">
+      <app-empty-state
+        icon="search"
+        [title]="'my_evidences.detail_not_found_title' | translate"
+        [description]="'my_evidences.detail_not_found_desc' | translate:{ id: tokenId() }"
+      >
+        <a routerLink="/my-evidences" class="btn btn-primary btn-md mt-2 select-none">
+          <app-icon name="arrow-left" class="w-4 h-4 shrink-0" />
+          <span>{{ 'my_evidences.detail_back_btn' | translate }}</span>
+        </a>
+      </app-empty-state>
+    </div>
+  }
+</div>

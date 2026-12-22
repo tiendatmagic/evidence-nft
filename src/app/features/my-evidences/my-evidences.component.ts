@@ -192,6 +192,10 @@ export class MyEvidencesComponent {
   }
 
   public openRecordDetails(record: EvidenceRecordItem): void {
+    if (record.tokenId != null) {
+      void this.router.navigate(['/my-evidences', String(record.tokenId)]);
+      return;
+    }
     const ref = this.modalService.showEvidenceDetail({ record });
     ref.afterClosed$.subscribe((result) => {
       if (result === 'append_next') {

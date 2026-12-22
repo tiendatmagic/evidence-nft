@@ -18,6 +18,8 @@ export interface ExecuteTxOptions {
   confirmText?: string;
   chainId?: number | string;
   networkName?: string;
+  skipSuccessModal?: boolean;
+  skipErrorToast?: boolean;
   onSuccess?: (receipt: any) => void;
   onError?: (error: any) => void;
 }
@@ -962,11 +964,7 @@ export class Web3Service {
         this.syncDefaultChainToProvider(targetChainId);
         const walletProvider = await this.getWalletProviderWithRetry(2000);
         if (walletProvider) {
-          try {
-            await this.ensureProviderChain(walletProvider, targetChainId);
-          } catch (chainErr) {
-            console.warn('[Web3] ensureProviderChain warning in executeContractTx:', chainErr);
-          }
+          await this.ensureProviderChain(walletProvider, targetChainId);
         }
       }
 
@@ -981,7 +979,7 @@ export class Web3Service {
       const tx = await txPromise;
       const txHash = tx?.hash || (typeof tx === 'string' ? tx : null);
 
-      if (txHash) {
+      if (txHash && !options?.skipSuccessModal) {
         this.modalService.showTransactionSuccess({
           txHash,
           title: options?.title || this.translationService.t('showcase.tx_modal_title'),
@@ -1027,8 +1025,10 @@ export class Web3Service {
       return tx;
     } catch (err: any) {
       console.error('[Web3] Error executing contract transaction:', err);
-      const errMsg = this.formatWeb3Error(err);
-      this.toastService.showToast(errMsg, 'error');
+      if (!options?.skipErrorToast) {
+        const errMsg = this.formatWeb3Error(err);
+        this.toastService.showToast(errMsg, 'error');
+      }
       options?.onError?.(err);
       throw err;
     }

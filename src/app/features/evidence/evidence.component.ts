@@ -93,10 +93,46 @@ export class EvidenceComponent implements OnInit, OnDestroy {
     commitmentHash: string;
     blockTimestamp: number;
     assetName: string;
+    owner?: string;
+    issuer?: string;
   } | null>(null);
+
+  public readonly parentOwnershipStatus = computed<{
+    status: 'owned' | 'other' | 'unconnected';
+    ownerAddress: string;
+    connectedWallet?: string;
+  } | null>(() => {
+    const parent = this.selectedParentContext();
+    if (!parent) return null;
+
+    const ownerAddress = (parent.owner || parent.issuer || '').trim();
+    const connectedWallet = (this.stateService.address() || '').trim();
+
+    if (!connectedWallet) {
+      return {
+        status: 'unconnected',
+        ownerAddress
+      };
+    }
+
+    if (ownerAddress && connectedWallet.toLowerCase() === ownerAddress.toLowerCase()) {
+      return {
+        status: 'owned',
+        ownerAddress,
+        connectedWallet
+      };
+    }
+
+    return {
+      status: 'other',
+      ownerAddress,
+      connectedWallet
+    };
+  });
 
   // Form Fields - Public Layer
   public readonly assetName = signal<string>('');
+  public readonly assetNameTouched = signal<boolean>(false);
   public readonly category = signal<string>('incident');
   public readonly description = signal<string>('');
   public readonly imageUrl = signal<string>('');
@@ -456,7 +492,9 @@ export class EvidenceComponent implements OnInit, OnDestroy {
       nextStepIndex,
       commitmentHash: item.commitmentHash,
       blockTimestamp: item.blockTimestamp,
-      assetName: item.publicMetadata.assetName
+      assetName: item.publicMetadata.assetName,
+      owner: item.owner || item.issuer,
+      issuer: item.issuer
     });
 
     if (!this.assetName().trim()) {
@@ -499,7 +537,9 @@ export class EvidenceComponent implements OnInit, OnDestroy {
         nextStepIndex,
         commitmentHash: res.commitmentHash,
         blockTimestamp: Number(res.blockTimestamp || 0),
-        assetName: resolvedName
+        assetName: resolvedName,
+        owner: res.owner || res.issuer,
+        issuer: res.issuer
       });
 
       if (!this.assetName().trim()) {
@@ -588,6 +628,7 @@ export class EvidenceComponent implements OnInit, OnDestroy {
     }
 
     if (!this.assetName().trim()) {
+      this.assetNameTouched.set(true);
       this.toastService.warning(this.translationService.t('evidence.form.asset_name_required'));
       return;
     }

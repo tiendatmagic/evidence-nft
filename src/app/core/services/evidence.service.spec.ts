@@ -446,4 +446,54 @@ describe('EvidenceService', () => {
       service.getEvidenceExplorerUrl(97, '0xaF57AEF1410a9B32de06A29125C99DfdD9831b15')
     ).toBe('https://testnet.bscscan.com/address/0xaF57AEF1410a9B32de06A29125C99DfdD9831b15');
   });
+
+  it('should flag timeline node when issuer differs from parent token owner', async () => {
+    const hash1 = '0x1111111111111111111111111111111111111111111111111111111111111111';
+    const hash2 = '0x2222222222222222222222222222222222222222222222222222222222222222';
+    const walletA = '0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const walletB = '0xBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB';
+
+    vi.spyOn(service, 'lookupTokenOnChain').mockImplementation(async (id: string | number) => {
+      if (String(id) === '2') {
+        return {
+          found: true,
+          tokenId: '2',
+          issuer: walletB,
+          owner: walletB,
+          blockTimestamp: 2000,
+          tokenURI: '',
+          commitmentHash: hash2,
+          metadata: {
+            name: 'Step 2',
+            properties: {
+              processLink: {
+                rootTokenId: '1',
+                parentTokenId: '1',
+                stepIndex: 1,
+                stageType: 'progress',
+                prevCommitmentHash: hash1
+              }
+            }
+          }
+        };
+      }
+      return {
+        found: true,
+        tokenId: '1',
+        issuer: walletA,
+        owner: walletA,
+        blockTimestamp: 1000,
+        tokenURI: '',
+        commitmentHash: hash1,
+        metadata: { name: 'Step 1' }
+      };
+    });
+
+    const timeline = await service.buildProcessTimeline('2', 97);
+    expect(timeline).not.toBeNull();
+    expect(timeline!.nodes.length).toBe(2);
+    expect(timeline!.nodes[0].isDifferentIssuerFromPrevious).toBeUndefined();
+    expect(timeline!.nodes[1].linkIntegrity).toBe('valid');
+    expect(timeline!.nodes[1].isDifferentIssuerFromPrevious).toBe(true);
+  });
 });

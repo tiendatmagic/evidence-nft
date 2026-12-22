@@ -932,7 +932,12 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
       process_step_prefix: 'Mốc',
       process_prev_hash_label: 'Commitment Hash của mốc trước (được niêm phong vào mốc mới)',
       process_clear_link: 'Hủy liên kết',
-      process_append_next_btn: 'Tạo mốc tiếp theo'
+      process_append_next_btn: 'Tạo mốc tiếp theo',
+      process_parent_owner_label: 'Quyền sở hữu NFT cha',
+      process_parent_owner_self: 'Thuộc ví của bạn',
+      process_parent_owner_other: 'Thuộc ví khác (Bên thứ 3)',
+      process_parent_owner_unconnected: 'Chưa kết nối ví để đối chiếu',
+      process_parent_owner_other_hint: 'ID NFT này không thuộc ví đang kết nối. Bạn vẫn có thể tiếp tục nối tiếp quá trình, hệ thống sẽ ghi nhận ví của bạn là bên thực hiện mốc mới.'
     },
     preview: {
       title: 'Xem trước niêm phong mật mã',
@@ -1074,7 +1079,13 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     sync_error: 'Không thể đồng bộ NFT từ Blockchain lúc này',
     delete_confirm_subtitle: 'Thao tác này chỉ xóa bản ghi trong bộ nhớ cục bộ trình duyệt, không ảnh hưởng tới NFT trên Blockchain.',
     delete_warning_has_json: 'Cảnh báo: Token này đang lưu dữ liệu bí mật (.json) trên máy. Nếu chưa tải file .json về máy, xóa bản ghi sẽ làm mất khả năng tải lại từ trình duyệt này.',
-    delete_warning_onchain: 'Bạn có thể đồng bộ lại dữ liệu công khai từ Blockchain bất cứ lúc nào.'
+    delete_warning_onchain: 'Bạn có thể đồng bộ lại dữ liệu công khai từ Blockchain bất cứ lúc nào.',
+    detail_back_btn: 'Quay lại',
+    detail_page_title: 'Chi tiết Bằng chứng #{id}',
+    detail_loading: 'Đang tải thông tin bằng chứng...',
+    detail_owner_label: 'Ví sở hữu / Phát hành',
+    detail_not_found_title: 'Không tìm thấy bằng chứng',
+    detail_not_found_desc: 'Không tìm thấy dữ liệu cho Token #{id} trên máy hoặc trên mạng lưới hiện tại.'
   },
   verify_page: {
     page_title: 'Xác thực & Thẩm định bằng chứng',
@@ -1131,6 +1142,8 @@ export const VI_TRANSLATIONS: TranslationDictionary = {
     timeline_standalone_badge: 'Bằng chứng đơn lập',
     timeline_hash_valid: 'Hash-Chain khớp Token trước',
     timeline_hash_mismatch: 'Sai lệch Hash-Chain',
+    timeline_different_issuer: 'Khác ví phát hành',
+    timeline_issuer_prefix: 'Ví sở hữu:',
     timeline_delta_prefix: 'Sau mốc trước:',
     timeline_inspect_btn: 'Xem Token này',
     timeline_current_tag: 'Đang xem'

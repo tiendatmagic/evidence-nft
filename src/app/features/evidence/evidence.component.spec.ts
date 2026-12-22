@@ -127,6 +127,22 @@ describe('EvidenceComponent', () => {
     expect(component.liveCommitmentHash()).not.toBe(initialHash);
   });
 
+  it('should require assetName before minting and render required asterisk on assetName label', async () => {
+    component.stateService.isConnected.set(true);
+    component.assetName.set('   ');
+    component.creatorName.set('Nguyen Van A');
+
+    await component.onSubmitMint();
+
+    expect(component.assetNameTouched()).toBe(true);
+    expect(component.isMinting()).toBe(false);
+
+    fixture.detectChanges();
+    const requiredMarkers = (fixture.nativeElement as HTMLElement).querySelectorAll('label.form-label span.text-rose-500');
+    expect(requiredMarkers.length).toBeGreaterThanOrEqual(2);
+    expect(Array.from(requiredMarkers).every((el) => el.textContent?.trim() === '*')).toBe(true);
+  });
+
   it('should require creatorName before minting', async () => {
     component.stateService.isConnected.set(true);
     component.assetName.set('MacBook Pro M3');
@@ -152,5 +168,32 @@ describe('EvidenceComponent', () => {
 
     component.category.set('incident');
     expect(component.isHardwareCategory()).toBe(false);
+  });
+
+  it('should report parent ownership status accurately for unconnected, owned, and other wallets', () => {
+    const ownerWallet = '0x1111111111111111111111111111111111111111';
+    const otherWallet = '0x2222222222222222222222222222222222222222';
+
+    component.selectedParentContext.set({
+      tokenId: '5',
+      rootTokenId: '5',
+      nextStepIndex: 1,
+      commitmentHash: '0xabc',
+      blockTimestamp: 1700000000,
+      assetName: 'Test Asset',
+      owner: ownerWallet,
+      issuer: ownerWallet
+    });
+
+    component.stateService.address.set(null);
+    expect(component.parentOwnershipStatus()?.status).toBe('unconnected');
+    expect(component.parentOwnershipStatus()?.ownerAddress).toBe(ownerWallet);
+
+    component.stateService.address.set(ownerWallet.toUpperCase());
+    expect(component.parentOwnershipStatus()?.status).toBe('owned');
+
+    component.stateService.address.set(otherWallet);
+    expect(component.parentOwnershipStatus()?.status).toBe('other');
+    expect(component.parentOwnershipStatus()?.ownerAddress).toBe(ownerWallet);
   });
 });

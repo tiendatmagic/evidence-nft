@@ -200,14 +200,13 @@
               }
 
               <div class="flex items-center gap-2">
-                <button
-                  type="button"
-                  (click)="openRecordDetails(item)"
+                <a
+                  [routerLink]="['/my-evidences', item.tokenId]"
                   class="btn btn-outline btn-sm flex-1 justify-center whitespace-nowrap select-none"
                 >
                   <app-icon name="eye" class="w-4 h-4 mr-1" />
                   <span>{{ 'evidence.history.view_btn' | translate }}</span>
-                </button>
+                </a>
                 <a
                   [routerLink]="['/verify']"
                   [queryParams]="{ tokenId: item.tokenId }"

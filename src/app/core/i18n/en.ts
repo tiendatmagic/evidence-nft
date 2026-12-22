@@ -932,7 +932,12 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
       process_step_prefix: 'Step',
       process_prev_hash_label: 'Previous Commitment Hash (sealed into this milestone)',
       process_clear_link: 'Unlink',
-      process_append_next_btn: 'Add Next Milestone'
+      process_append_next_btn: 'Add Next Milestone',
+      process_parent_owner_label: 'Parent NFT Ownership',
+      process_parent_owner_self: 'Owned by your wallet',
+      process_parent_owner_other: 'Owned by another wallet',
+      process_parent_owner_unconnected: 'Wallet not connected',
+      process_parent_owner_other_hint: 'This NFT ID is not owned by your connected wallet. You can still append a milestone; your wallet will be recorded as the issuer of the new step.'
     },
     preview: {
       title: 'Cryptographic Sealing Preview',
@@ -1074,7 +1079,13 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     sync_error: 'Unable to sync NFTs from Blockchain right now',
     delete_confirm_subtitle: 'This only removes the cached record from your browser storage and does not affect your on-chain NFT.',
     delete_warning_has_json: 'Warning: This token still holds secret (.json) proof data locally. If you have not downloaded the .json file yet, deleting it will prevent re-downloading from this browser.',
-    delete_warning_onchain: 'You can re-sync public metadata from the Blockchain anytime.'
+    delete_warning_onchain: 'You can re-sync public metadata from the Blockchain anytime.',
+    detail_back_btn: 'Back',
+    detail_page_title: 'Evidence Details #{id}',
+    detail_loading: 'Loading evidence details...',
+    detail_owner_label: 'Owner / Issuer Wallet',
+    detail_not_found_title: 'Evidence Not Found',
+    detail_not_found_desc: 'Could not find data for Token #{id} locally or on the current blockchain network.'
   },
   verify_page: {
     page_title: 'Evidence Verification & Auditing',
@@ -1131,6 +1142,8 @@ export const EN_TRANSLATIONS: TranslationDictionary = {
     timeline_standalone_badge: 'Standalone Evidence',
     timeline_hash_valid: 'Hash-Chain matches parent',
     timeline_hash_mismatch: 'Hash-Chain mismatch',
+    timeline_different_issuer: 'Different Issuer',
+    timeline_issuer_prefix: 'Owner:',
     timeline_delta_prefix: 'Elapsed since prev:',
     timeline_inspect_btn: 'Inspect Token',
     timeline_current_tag: 'Viewing'

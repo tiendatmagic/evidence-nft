@@ -128,6 +128,57 @@
                     </button>
                   </div>
 
+                  @if (parentOwnershipStatus(); as ownership) {
+                    <div
+                      class="p-3 rounded-lg border text-xs space-y-1.5"
+                      [class.bg-emerald-50/70]="ownership.status === 'owned'"
+                      [class.dark:bg-emerald-950/25]="ownership.status === 'owned'"
+                      [class.border-emerald-200/80]="ownership.status === 'owned'"
+                      [class.dark:border-emerald-800/60]="ownership.status === 'owned'"
+                      [class.bg-amber-50/70]="ownership.status === 'other'"
+                      [class.dark:bg-amber-950/25]="ownership.status === 'other'"
+                      [class.border-amber-200/80]="ownership.status === 'other'"
+                      [class.dark:border-amber-800/60]="ownership.status === 'other'"
+                      [class.bg-sky-50/70]="ownership.status === 'unconnected'"
+                      [class.dark:bg-sky-950/25]="ownership.status === 'unconnected'"
+                      [class.border-sky-200/80]="ownership.status === 'unconnected'"
+                      [class.dark:border-sky-800/60]="ownership.status === 'unconnected'"
+                    >
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-700 dark:text-slate-200">
+                          {{ 'evidence.form.process_parent_owner_label' | translate }}
+                        </span>
+                        @switch (ownership.status) {
+                          @case ('owned') {
+                            <app-badge variant="success" size="sm" rounded="full">
+                              {{ 'evidence.form.process_parent_owner_self' | translate }}
+                            </app-badge>
+                          }
+                          @case ('other') {
+                            <app-badge variant="warning" size="sm" rounded="full">
+                              {{ 'evidence.form.process_parent_owner_other' | translate }}
+                            </app-badge>
+                          }
+                          @case ('unconnected') {
+                            <app-badge variant="info" size="sm" rounded="full">
+                              {{ 'evidence.form.process_parent_owner_unconnected' | translate }}
+                            </app-badge>
+                          }
+                        }
+                      </div>
+                      @if (ownership.ownerAddress) {
+                        <div class="font-mono text-xs tabular-nums text-slate-700 dark:text-slate-300 break-all">
+                          {{ ownership.ownerAddress }}
+                        </div>
+                      }
+                      @if (ownership.status === 'other') {
+                        <p class="text-xs text-amber-700 dark:text-amber-300 leading-relaxed">
+                          {{ 'evidence.form.process_parent_owner_other_hint' | translate }}
+                        </p>
+                      }
+                    </div>
+                  }
+
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="form-field">
                       <label class="form-label">{{ 'evidence.form.process_stage_label' | translate }}</label>
@@ -188,14 +239,23 @@
             </div>
           </div>
 
-          <!-- Asset Name -->
+          <!-- Asset Name (Required) -->
           <div class="form-field">
-            <label class="form-label">{{ 'evidence.form.asset_name' | translate }}</label>
+            <label class="form-label">
+              {{ 'evidence.form.asset_name' | translate }}
+              <span class="text-rose-500 ml-0.5">*</span>
+            </label>
             <app-custom-input
               [placeholder]="'evidence.form.asset_name_placeholder' | translate"
               [ngModel]="assetName()"
-              (ngModelChange)="assetName.set($event)"
+              (ngModelChange)="assetName.set($event); assetNameTouched.set(true)"
+              [customClass]="assetNameTouched() && !assetName().trim() ? '!border-rose-500 dark:!border-rose-500 focus:!border-rose-500 focus:!ring-rose-500/20' : ''"
             />
+            @if (assetNameTouched() && !assetName().trim()) {
+              <p class="text-xs font-medium text-rose-500 dark:text-rose-400">
+                {{ 'evidence.form.asset_name_required' | translate }}
+              </p>
+            }
           </div>
 
           <!-- Category -->
@@ -637,23 +697,25 @@
               app-button
               variant="primary"
               size="lg"
-              class="w-full justify-center select-none"
+              class="btn-full !px-4 text-sm sm:text-base select-none"
               (click)="stateService.connectWallet()"
             >
-              <app-icon name="wallet" class="w-5 h-5 mr-1.5" />
-              <span>{{ 'header.connect_wallet' | translate }}</span>
+              <app-icon name="wallet" class="w-5 h-5 shrink-0" />
+              <span class="min-w-0">{{ 'header.connect_wallet' | translate }}</span>
             </button>
           } @else {
             <button
               app-button
               variant="primary"
               size="lg"
-              class="w-full justify-center select-none"
+              class="btn-full !px-4 text-sm sm:text-base select-none"
               [loading]="isMinting()"
               (click)="onSubmitMint()"
             >
-              <app-icon name="shield-check" class="w-5 h-5 mr-1.5" />
-              <span>{{ isMinting() ? ('evidence.form.minting' | translate) : ('evidence.form.mint_btn' | translate) }}</span>
+              @if (!isMinting()) {
+                <app-icon name="shield-check" class="w-5 h-5 shrink-0" />
+              }
+              <span class="min-w-0">{{ isMinting() ? ('evidence.form.minting' | translate) : ('evidence.form.mint_btn' | translate) }}</span>
             </button>
           }
 

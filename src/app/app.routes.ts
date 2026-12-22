@@ -11,6 +11,13 @@ export const routes: Routes = [
     loadComponent: () => import('@features/my-evidences/my-evidences.component').then(m => m.MyEvidencesComponent)
   },
   {
+    path: 'my-evidences/:tokenId',
+    loadComponent: () =>
+      import('@features/my-evidences/evidence-detail/evidence-detail.component').then(
+        (m) => m.EvidenceDetailComponent
+      )
+  },
+  {
     path: 'verify',
     loadComponent: () => import('@features/verify/verify.component').then(m => m.VerifyComponent)
   },

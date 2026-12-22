@@ -525,7 +525,7 @@ body.dark ::-webkit-scrollbar-thumb {
 }
 
 .btn-full {
-  @apply w-full justify-center;
+  @apply w-full justify-center whitespace-normal text-center leading-snug;
 }
 
 @mixin form-control-base {

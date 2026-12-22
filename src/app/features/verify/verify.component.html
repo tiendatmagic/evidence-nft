@@ -613,20 +613,27 @@
                       }
                     </div>
 
-                    @switch (node.linkIntegrity) {
-                      @case ('root') {
-                        <app-badge variant="info" size="sm" rounded="full">{{ 'verify_page.timeline_root_badge' | translate }}</app-badge>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      @if (node.isDifferentIssuerFromPrevious) {
+                        <app-badge variant="warning" size="sm" rounded="full">
+                          {{ 'verify_page.timeline_different_issuer' | translate }}
+                        </app-badge>
                       }
-                      @case ('standalone') {
-                        <app-badge variant="info" size="sm" rounded="full">{{ 'verify_page.timeline_standalone_badge' | translate }}</app-badge>
+                      @switch (node.linkIntegrity) {
+                        @case ('root') {
+                          <app-badge variant="info" size="sm" rounded="full">{{ 'verify_page.timeline_root_badge' | translate }}</app-badge>
+                        }
+                        @case ('standalone') {
+                          <app-badge variant="info" size="sm" rounded="full">{{ 'verify_page.timeline_standalone_badge' | translate }}</app-badge>
+                        }
+                        @case ('valid') {
+                          <app-badge variant="success" size="sm" rounded="full">{{ 'verify_page.timeline_hash_valid' | translate }}</app-badge>
+                        }
+                        @case ('mismatch') {
+                          <app-badge variant="danger" size="sm" rounded="full">{{ 'verify_page.timeline_hash_mismatch' | translate }}</app-badge>
+                        }
                       }
-                      @case ('valid') {
-                        <app-badge variant="success" size="sm" rounded="full">{{ 'verify_page.timeline_hash_valid' | translate }}</app-badge>
-                      }
-                      @case ('mismatch') {
-                        <app-badge variant="danger" size="sm" rounded="full">{{ 'verify_page.timeline_hash_mismatch' | translate }}</app-badge>
-                      }
-                    }
+                    </div>
                   </div>
 
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -637,6 +644,11 @@
                       <div class="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                         {{ node.blockTimestamp * 1000 | date:'dd/MM/yyyy HH:mm:ss' }} (Unix: {{ node.blockTimestamp }})
                       </div>
+                      @if (node.owner || node.issuer) {
+                        <div class="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums break-all mt-0.5">
+                          {{ 'verify_page.timeline_issuer_prefix' | translate }} {{ node.owner || node.issuer }}
+                        </div>
+                      }
                     </div>
                     @if (node.tokenId !== lookupResult()?.tokenId) {
                       <button
